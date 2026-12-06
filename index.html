@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MFA Enterprise - Inventory & Billing System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            body {
+                background: #ffffff !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen overflow-x-hidden">
+
+    <!-- Toast / Notification Banner (replaces alert/confirm) -->
+    <div id="toast-banner" class="fixed top-4 right-4 z-[10000] hidden max-w-sm w-full bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center justify-between gap-3 no-print">
+        <span id="toast-message" class="text-sm font-medium"></span>
+        <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white text-xs font-bold px-2 py-1 rounded">✕</button>
+    </div>
+
+    <!-- Confirm Modal (replaces window.confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-[10000] hidden bg-slate-900/70 items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">নিশ্চিত করুন</h3>
+            <p id="confirm-text" class="text-sm text-slate-600 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold">বাতিল</button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">নিশ্চিত</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom MFA Monogram Logo SVG Helper -->
+    <!-- Reusable via renderMFALogo() -->
+
+    <!-- Auth Screen (Login & Sign Up) -->
+    <div id="auth-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-blue-950 to-emerald-950 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white/95 backdrop-blur rounded-2xl shadow-2xl w-full max-w-md p-6 sm:p-8 border border-white/20 my-auto">
+            <div class="flex flex-col items-center text-center mb-6">
+                <div id="auth-logo-container" class="mb-3"></div>
+                <h1 class="text-2xl font-bold text-slate-900">MFA Enterprise</h1>
+                <p id="auth-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1">Inventory, Billing & Ledger Management</p>
+
+                <!-- Language Switcher on Auth Screen -->
+                <button type="button" onclick="toggleLanguage()" class="mt-3 px-3 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow transition">
+                    <span id="lang-btn-auth">English / বাংলা</span>
+                </button>
+            </div>
+
+            <!-- Mode Tabs: Login / Create Account -->
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-5">
+                <button type="button" id="tab-login-btn" onclick="setAuthMode('login')" class="py-2 rounded-lg text-sm font-bold bg-white text-blue-700 shadow-sm transition">
+                    <span data-i18n="login">লগইন</span>
+                </button>
+                <button type="button" id="tab-signup-btn" onclick="setAuthMode('signup')" class="py-2 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                    <span data-i18n="createAccount">নতুন অ্যাকাউন্ট</span>
+                </button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="username">ইউজারনেম</label>
+                    <input type="text" id="login-username" required autocomplete="username" placeholder="" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="password">পাসওয়ার্ড</label>
+                    <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-bold text-sm shadow-lg transition">
+                    <span data-i18n="loginBtn">প্রবেশ করুন</span>
+                </button>
+            </form>
+
+            <!-- Sign Up Form (Staff up to 9, Manager up to 1) -->
+            <form id="signup-form" onsubmit="handleSignup(event)" class="space-y-3.5 hidden">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="fullName">পূর্ণ নাম</label>
+                    <input type="text" id="signup-name" required placeholder="কর্মচারী বা ম্যানেজারের নাম" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="role">পদবী (Role)</label>
+                    <select id="signup-role" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                        <option value="staff">Staff (কর্মচারী — সর্বোচ্চ ৯ জন)</option>
+                        <option value="manager">Manager (ম্যানেজার — সর্বোচ্চ ১ জন)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="username">ইউজারনেম</label>
+                    <input type="text" id="signup-username" required autocapitalize="none" autocomplete="off" placeholder="a-z, 0-9, . _ -" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="password">পাসওয়ার্ড</label>
+                    <input type="password" id="signup-password" required minlength="6" placeholder="কমপক্ষে ৬ অক্ষর" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">
+                    <span data-i18n="submitRequest">অ্যাপ্রুভালের জন্য পাঠান</span>
+                </button>
+                <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 p-2.5 rounded-xl text-center" data-i18n="approvalNotice">
+                    অ্যাকাউন্ট তৈরির পর Main Admin অনুমোদন (Approve) করলে আপনি লগইন করতে পারবেন।
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application Shell -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col">
+        <!-- Top Header -->
+        <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 no-print">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                <!-- Brand & Logo -->
+                <div class="flex items-center gap-3">
+                    <div id="header-logo-container"></div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-lg sm:text-xl tracking-tight text-white">MFA Enterprise</span>
+                            <span id="current-user-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold"></span>
+                        </div>
+                        <p class="text-[11px] text-slate-400" data-i18n="tagline">স্মার্ট ইনভেন্টরি, বিলিং ও হিসাব সফটওয়্যার</p>
+                    </div>
+                </div>
+
+                <!-- Right Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleLanguage()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+                        <span id="lang-toggle-label">English</span>
+                    </button>
+
+                    <button type="button" id="backup-btn" onclick="exportBackup()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+                        <span data-i18n="backup">ব্যাকআপ</span>
+                    </button>
+
+                    <label id="restore-label" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow transition cursor-pointer">
+                        <span data-i18n="restore">রিস্টোর</span>
+                        <input type="file" id="restore-file-input" accept=".json" onchange="importBackup(event)" class="hidden">
+                    </label>
+
+                    <button type="button" onclick="lockApp()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow transition">
+                        <span data-i18n="lock">লক</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="bg-slate-800 border-t border-slate-700 overflow-x-auto">
+                <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-1 sm:gap-2 py-1.5 min-w-max">
+                    <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition">
+                        <span data-i18n="tabDashboard">ড্যাশবোর্ড</span>
+                    </button>
+                    <button type="button" data-tab="invoice" onclick="switchTab('invoice')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition">
+                        <span data-i18n="tabInvoice">বিক্রয় রশিদ</span>
+                    </button>
+                    <button type="button" data-tab="purchase" onclick="switchTab('purchase')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition">
+                        <span data-i18n="tabPurchase">স্টক ক্রয়</span>
+                    </button>
+                    <button type="button" data-tab="stock" onclick="switchTab('stock')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition">
+                        <span data-i18n="tabStock">স্টক রিপোর্ট</span>
+                    </button>
+                    <button type="button" data-tab="ledger" onclick="switchTab('ledger')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition">
+                        <span data-i18n="tabLedger">বাকি ও খাতা</span>
+                    </button>
+                    <button type="button" data-tab="history" onclick="switchTab('history')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition">
+                        <span data-i18n="tabHistory">বিক্রয় হিস্ট্রি</span>
+                    </button>
+                    <button type="button" data-tab="users" id="nav-tab-users" onclick="switchTab('users')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-1.5">
+                        <span data-i18n="tabUsers">ইউজার ও অ্যাপ্রুভাল</span>
+                        <span id="pending-users-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">0</span>
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+
+            <!-- 1. DASHBOARD TAB -->
+            <section id="section-dashboard" class="tab-section space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                        <p class="text-xs font-semibold text-slate-500" data-i18n="totalSales">মোট বিক্রয়</p>
+                        <p id="stat-total-sales" class="text-2xl font-bold text-blue-700 mt-1">৳0.00</p>
+                    </div>
+                    <div id="card-net-profit" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                        <p class="text-xs font-semibold text-slate-500" data-i18n="netProfit">নিট লাভ</p>
+                        <p id="stat-net-profit" class="text-2xl font-bold text-emerald-600 mt-1">৳0.00</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                        <p class="text-xs font-semibold text-slate-500" data-i18n="customerDue">কাস্টমার বকেয়া</p>
+                        <p id="stat-customer-due" class="text-2xl font-bold text-rose-600 mt-1">৳0.00</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                        <p class="text-xs font-semibold text-slate-500" data-i18n="stockValue">মোট স্টক ভ্যালু</p>
+                        <p id="stat-stock-value" class="text-2xl font-bold text-indigo-700 mt-1">৳0.00</p>
+                    </div>
+                </div>
+
+                <!-- Low Stock Alert Box -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                    <h2 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <span data-i18n="lowStockAlert">কম স্টকের সতর্কতা (১০ পিসের নিচে)</span>
+                    </h2>
+                    <div id="low-stock-list" class="text-sm text-slate-600"></div>
+                </div>
+            </section>
+
+            <!-- 2. SALES INVOICE TAB -->
+            <section id="section-invoice" class="tab-section hidden space-y-6">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                    <!-- Printable Invoice Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+                        <div class="flex items-center gap-3">
+                            <div id="invoice-logo-container"></div>
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-900">MFA Enterprise</h2>
+                                <p class="text-xs text-slate-500" data-i18n="invoiceTitle">বিক্রয় রশিদ / ক্যাশ মেমো</p>
+                            </div>
+                        </div>
+                        <div class="text-left sm:text-right text-xs text-slate-600 space-y-0.5">
+                            <p><strong data-i18n="invNo">রশিদ নং:</strong> <span id="invoice-number" class="font-mono font-bold text-blue-700">INV-1001</span></p>
+                            <p><strong data-i18n="date">তারিখ:</strong> <span id="invoice-date"></span></p>
+                            <p><strong data-i18n="soldBy">বিক্রয়কারী:</strong> <span id="invoice-seller"></span></p>
+                        </div>
+                    </div>
+
+                    <!-- Barcode Scanner Bar (No-print) -->
+                    <div class="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 no-print">
+                        <div class="flex-1 flex items-center gap-2">
+                            <span class="text-xs font-bold text-blue-900 whitespace-nowrap" data-i18n="scanBarcode">বারকোড স্ক্যান:</span>
+                            <input type="text" id="barcode-scan-input" onkeydown="handleBarcodeKeydown(event)" placeholder="স্ক্যান করুন বা বারকোড লিখে Enter চাপুন..." class="w-full px-3.5 py-2 rounded-xl border border-blue-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <button type="button" onclick="toggleCameraScanner()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow transition">
+                            <span data-i18n="cameraScan">ক্যামেরা স্ক্যান</span>
+                        </button>
+                    </div>
+
+                    <!-- Camera Scanner Container -->
+                    <div id="camera-scanner-box" class="hidden mt-3 p-4 rounded-xl bg-slate-900 text-white no-print">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-emerald-400" data-i18n="cameraActive">ক্যামেরা চালু আছে — বারকোড ধরুন</span>
+                            <button type="button" onclick="stopCameraScanner()" class="text-xs px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 font-bold">বন্ধ করুন</button>
+                        </div>
+                        <video id="camera-video" class="w-full max-h-56 rounded-lg bg-black object-cover" autoplay playsinline></video>
+                        <p class="text-[11px] text-slate-400 mt-2">নোট: কিছু ব্রাউজারে ক্যামেরা BarcodeDetector সমর্থন না করলে উপরে বারকোড টাইপ করে Enter চাপুন।</p>
+                    </div>
+
+                    <!-- Customer Info -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="customerName">কাস্টমারের নাম</label>
+                            <input type="text" id="inv-customer-name" value="Walk-in Customer" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="customerPhone">মোবাইল নম্বর</label>
+                            <input type="text" id="inv-customer-phone" placeholder="01XXXXXXXXX" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Add Item Row (No-print) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mt-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 no-print">
+                        <div class="sm:col-span-6">
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="selectProduct">পণ্য নির্বাচন করুন</label>
+                            <select id="inv-product-select" onchange="onInvoiceProductSelect()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none"></select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="rate">দর (৳)</label>
+                            <input type="number" id="inv-item-rate" min="0" step="0.01" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="qty">পরিমাণ</label>
+                            <input type="number" id="inv-item-qty" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none">
+                        </div>
+                        <div class="sm:col-span-2 flex items-end">
+                            <button type="button" onclick="addInvoiceItem()" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+                                <span data-i18n="addItem">+ যুক্ত করুন</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Invoice Items Table -->
+                    <div class="mt-5 overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-2.5 px-3">#</th>
+                                    <th class="py-2.5 px-3" data-i18n="product">পণ্য</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="rate">দর</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="qty">পরিমাণ</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="total">মোট</th>
+                                    <th class="py-2.5 px-3 text-center no-print" data-i18n="action">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoice-items-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Totals & Payment -->
+                    <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-200">
+                        <div class="space-y-2 text-xs text-slate-500">
+                            <p data-i18n="invoiceNote">ধন্যবাদ, MFA Enterprise-এর সাথে ব্যবসা করার জন্য।</p>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5 text-sm">
+                            <div class="flex justify-between">
+                                <span class="font-semibold text-slate-600" data-i18n="subtotal">সাব-টোটাল:</span>
+                                <span id="inv-subtotal" class="font-bold text-slate-900">৳0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-semibold text-slate-600" data-i18n="discount">ডিসকাউন্ট (৳):</span>
+                                <input type="number" id="inv-discount" min="0" value="0" oninput="recalcInvoiceTotals()" class="w-28 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-right text-sm font-semibold">
+                            </div>
+                            <div class="flex justify-between border-t border-slate-200 pt-2">
+                                <span class="font-bold text-slate-800" data-i18n="grandTotal">সর্বমোট বিল:</span>
+                                <span id="inv-grand-total" class="font-bold text-blue-700 text-base">৳0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-semibold text-slate-600" data-i18n="paidAmount">জমা (৳):</span>
+                                <input type="number" id="inv-paid" min="0" value="0" oninput="recalcInvoiceTotals()" class="w-28 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-right text-sm font-semibold">
+                            </div>
+                            <div class="flex justify-between border-t border-slate-200 pt-2">
+                                <span class="font-bold text-rose-700" data-i18n="dueAmount">বকেয়া:</span>
+                                <span id="inv-due" class="font-bold text-rose-600 text-base">৳0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons (No-print) -->
+                    <div class="mt-6 flex flex-wrap justify-end gap-3 no-print">
+                        <button type="button" onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-sm font-bold shadow transition">
+                            <span data-i18n="printInvoice">প্রিন্ট রশিদ</span>
+                        </button>
+                        <button type="button" onclick="saveInvoice()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-lg transition">
+                            <span data-i18n="saveInvoice">বিল সেভ ও সম্পন্ন করুন</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. STOCK PURCHASE TAB -->
+            <section id="section-purchase" class="tab-section hidden space-y-6">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 max-w-2xl">
+                    <h2 class="text-lg font-bold text-slate-900 mb-4" data-i18n="purchaseHeading">নতুন পণ্য যোগ / স্টক ক্রয়</h2>
+                    <form id="purchase-form" onsubmit="handleStockPurchase(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="productName">পণ্যের নাম</label>
+                                <input type="text" id="pur-name" required placeholder="যেমন: Basmati Rice 5kg" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="barcodeSku">বারকোড / SKU</label>
+                                <input type="text" id="pur-barcode" placeholder="স্ক্যান করুন বা কোড লিখুন" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="buyRate">কেনা দাম (৳)</label>
+                                <input type="number" id="pur-buy-rate" required min="0" step="0.01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="saleRate">বিক্রয় দাম (৳)</label>
+                                <input type="number" id="pur-sale-rate" required min="0" step="0.01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="qty">পরিমাণ</label>
+                                <input type="number" id="pur-qty" required min="1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="supplierName">সাপ্লায়ারের নাম (ঐচ্ছিক)</label>
+                            <input type="text" id="pur-supplier" placeholder="সাপ্লায়ারের নাম" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow transition">
+                            <span data-i18n="addToStock">স্টকে যুক্ত করুন</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 4. STOCK REPORT TAB -->
+            <section id="section-stock" class="tab-section hidden space-y-6">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                    <h2 class="text-lg font-bold text-slate-900 mb-4" data-i18n="stockReportHeading">বর্তমান স্টক তালিকা</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-2.5 px-3" data-i18n="product">পণ্য</th>
+                                    <th class="py-2.5 px-3" data-i18n="barcodeSku">বারকোড</th>
+                                    <th class="py-2.5 px-3 text-right buy-price-col" data-i18n="buyRate">কেনা দাম</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="saleRate">বিক্রয় দাম</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="stockQty">স্টক পরিমাণ</th>
+                                    <th class="py-2.5 px-3 text-center" data-i18n="action">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stock-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. CUSTOMERS & SUPPLIERS LEDGER TAB -->
+            <section id="section-ledger" class="tab-section hidden space-y-6">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                    <h2 class="text-lg font-bold text-slate-900 mb-4" data-i18n="ledgerHeading">কাস্টমার বকেয়া ও আদায়</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-2.5 px-3" data-i18n="customerName">কাস্টমারের নাম</th>
+                                    <th class="py-2.5 px-3" data-i18n="customerPhone">মোবাইল</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="dueAmount">বকেয়া (৳)</th>
+                                    <th class="py-2.5 px-3 text-center" data-i18n="action">বকেয়া আদায়</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledger-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. SALES HISTORY TAB -->
+            <section id="section-history" class="tab-section hidden space-y-6">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                    <h2 class="text-lg font-bold text-slate-900 mb-4" data-i18n="historyHeading">বিক্রয়ের হিস্ট্রি</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-2.5 px-3" data-i18n="invNo">রশিদ নং</th>
+                                    <th class="py-2.5 px-3" data-i18n="date">তারিখ</th>
+                                    <th class="py-2.5 px-3" data-i18n="customerName">কাস্টমার</th>
+                                    <th class="py-2.5 px-3" data-i18n="soldBy">বিক্রয়কারী</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="grandTotal">মোট বিল</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="dueAmount">বকেয়া</th>
+                                    <th class="py-2.5 px-3 text-right profit-col" data-i18n="profit">লাভ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. USERS & APPROVALS TAB (Main Admin Only) -->
+            <section id="section-users" class="tab-section hidden space-y-6">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-lg font-bold text-slate-900" data-i18n="usersHeading">ইউজার ম্যানেজমেন্ট ও অ্যাপ্রুভাল</h2>
+                        <span id="role-quota-info" class="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1 rounded-full"></span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-2.5 px-3" data-i18n="fullName">নাম</th>
+                                    <th class="py-2.5 px-3" data-i18n="username">ইউজারনেম</th>
+                                    <th class="py-2.5 px-3" data-i18n="role">পদবী</th>
+                                    <th class="py-2.5 px-3" data-i18n="status">স্ট্যাটাস</th>
+                                    <th class="py-2.5 px-3 text-center" data-i18n="action">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. TRANSLATIONS (BANGLA & ENGLISH)
+        // ==========================================
+        const I18N = {
+            bn: {
+                login: 'লগইন',
+                createAccount: 'নতুন অ্যাকাউন্ট',
+                username: 'ইউজারনেম',
+                password: 'পাসওয়ার্ড',
+                loginBtn: 'প্রবেশ করুন',
+                adminHint: 'মেইন অ্যাডমিন:',
+                fullName: 'পূর্ণ নাম',
+                role: 'পদবী (Role)',
+                submitRequest: 'অ্যাপ্রুভালের জন্য পাঠান',
+                approvalNotice: 'অ্যাকাউন্ট তৈরির পর Main Admin অনুমোদন (Approve) করলে আপনি লগইন করতে পারবেন।',
+                tagline: 'স্মার্ট ইনভেন্টরি, বিলিং ও হিসাব সফটওয়্যার',
+                backup: 'ব্যাকআপ',
+                restore: 'রিস্টোর',
+                lock: 'লক',
+                tabDashboard: 'ড্যাশবোর্ড',
+                tabInvoice: 'বিক্রয় রশিদ',
+                tabPurchase: 'স্টক ক্রয়',
+                tabStock: 'স্টক রিপোর্ট',
+                tabLedger: 'বাকি ও খাতা',
+                tabHistory: 'বিক্রয় হিস্ট্রি',
+                tabUsers: 'ইউজার ও অ্যাপ্রুভাল',
+                totalSales: 'মোট বিক্রয়',
+                netProfit: 'নিট লাভ',
+                customerDue: 'কাস্টমার বকেয়া',
+                stockValue: 'মোট স্টক ভ্যালু',
+                lowStockAlert: 'কম স্টকের সতর্কতা (১০ পিসের নিচে)',
+                invoiceTitle: 'বিক্রয় রশিদ / ক্যাশ মেমো',
+                invNo: 'রশিদ নং:',
+                date: 'তারিখ:',
+                soldBy: 'বিক্রয়কারী:',
+                scanBarcode: 'বারকোড স্ক্যান:',
+                cameraScan: 'ক্যামেরা স্ক্যান',
+                cameraActive: 'ক্যামেরা চালু আছে — বারকোড ধরুন',
+                customerName: 'কাস্টমারের নাম',
+                customerPhone: 'মোবাইল নম্বর',
+                selectProduct: 'পণ্য নির্বাচন করুন',
+                rate: 'দর (৳)',
+                qty: 'পরিমাণ',
+                addItem: '+ যুক্ত করুন',
+                product: 'পণ্য',
+                total: 'মোট',
+                action: 'অ্যাকশন',
+                invoiceNote: 'ধন্যবাদ, MFA Enterprise-এর সাথে ব্যবসা করার জন্য।',
+                subtotal: 'সাব-টোটাল:',
+                discount: 'ডিসকাউন্ট (৳):',
+                grandTotal: 'সর্বমোট বিল:',
+                paidAmount: 'জমা (৳):',
+                dueAmount: 'বকেয়া:',
+                printInvoice: 'প্রিন্ট রশিদ',
+                saveInvoice: 'বিল সেভ ও সম্পন্ন করুন',
+                purchaseHeading: 'নতুন পণ্য যোগ / স্টক ক্রয়',
+                productName: 'পণ্যের নাম',
+                barcodeSku: 'বারকোড / SKU',
+                buyRate: 'কেনা দাম (৳)',
+                saleRate: 'বিক্রয় দাম (৳)',
+                supplierName: 'সাপ্লায়ারের নাম',
+                addToStock: 'স্টকে যুক্ত করুন',
+                stockReportHeading: 'বর্তমান স্টক তালিকা',
+                stockQty: 'স্টক পরিমাণ',
+                ledgerHeading: 'কাস্টমার বকেয়া ও আদায়',
+                historyHeading: 'বিক্রয়ের হিস্ট্রি',
+                profit: 'লাভ',
+                usersHeading: 'ইউজার ম্যানেজমেন্ট ও অ্যাপ্রুভাল',
+                status: 'স্ট্যাটাস'
+            },
+            en: {
+                login: 'Login',
+                createAccount: 'Create Account',
+                username: 'Username',
+                password: 'Password',
+                loginBtn: 'Sign In',
+                adminHint: 'Main Admin:',
+                fullName: 'Full Name',
+                role: 'Role',
+                submitRequest: 'Request Approval',
+                approvalNotice: 'After creating an account, you can log in once the Main Admin approves it.',
+                tagline: 'Smart Inventory, Billing & Ledger System',
+                backup: 'Backup',
+                restore: 'Restore',
+                lock: 'Lock',
+                tabDashboard: 'Dashboard',
+                tabInvoice: 'Sales Invoice',
+                tabPurchase: 'Stock Purchase',
+                tabStock: 'Stock Report',
+                tabLedger: 'Due & Ledger',
+                tabHistory: 'Sales History',
+                tabUsers: 'Users & Approvals',
+                totalSales: 'Total Sales',
+                netProfit: 'Net Profit',
+                customerDue: 'Customer Due',
+                stockValue: 'Total Stock Value',
+                lowStockAlert: 'Low Stock Alert (Below 10 units)',
+                invoiceTitle: 'Sales Invoice / Cash Memo',
+                invNo: 'Invoice #:',
+                date: 'Date:',
+                soldBy: 'Sold By:',
+                scanBarcode: 'Scan Barcode:',
+                cameraScan: 'Camera Scan',
+                cameraActive: 'Camera Active — Point at barcode',
+                customerName: 'Customer Name',
+                customerPhone: 'Phone Number',
+                selectProduct: 'Select Product',
+                rate: 'Rate (৳)',
+                qty: 'Qty',
+                addItem: '+ Add Item',
+                product: 'Product',
+                total: 'Total',
+                action: 'Action',
+                invoiceNote: 'Thank you for doing business with MFA Enterprise.',
+                subtotal: 'Subtotal:',
+                discount: 'Discount (৳):',
+                grandTotal: 'Grand Total:',
+                paidAmount: 'Paid (৳):',
+                dueAmount: 'Due:',
+                printInvoice: 'Print Invoice',
+                saveInvoice: 'Save & Finalize',
+                purchaseHeading: 'Add New Product / Stock Purchase',
+                productName: 'Product Name',
+                barcodeSku: 'Barcode / SKU',
+                buyRate: 'Buy Rate (৳)',
+                saleRate: 'Sale Rate (৳)',
+                supplierName: 'Supplier Name',
+                addToStock: 'Add to Stock',
+                stockReportHeading: 'Current Stock List',
+                stockQty: 'Stock Qty',
+                ledgerHeading: 'Customer Dues & Collection',
+                historyHeading: 'Sales History',
+                profit: 'Profit',
+                usersHeading: 'User Management & Approvals',
+                status: 'Status'
+            }
+        };
+
+        // ==========================================
+        // 2. STATE & DATABASE MANAGEMENT
+        // ==========================================
+        const STORAGE_KEY = 'MFA_ENTERPRISE_DB_V1';
+        let currentLang = 'bn';
+        let currentUser = null;
+        let activeTab = 'dashboard';
+        let invoiceItems = [];
+        let cameraStream = null;
+        let scanInterval = null;
+
+        function getDefaultDB() {
+            return {
+                products: [
+                    { id: 'p1', name: 'Basmati Rice 5kg', barcode: '8901001', buyRate: 420, saleRate: 480, qty: 25, supplier: 'Bengal Agro' },
+                    { id: 'p2', name: 'Soybean Oil 5L', barcode: '8901002', buyRate: 780, saleRate: 840, qty: 18, supplier: 'Meghna Foods' },
+                    { id: 'p3', name: 'Sugar 1kg', barcode: '8901003', buyRate: 115, saleRate: 130, qty: 7, supplier: 'City Group' }
+                ],
+                invoices: [],
+                customers: [],
+                users: [],
+                nextInvoiceNo: 1001
+            };
+        }
+
+        let db = getDefaultDB();
+
+        function loadDB() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    db = getDefaultDB();
+                    saveDB();
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                db = {
+                    products: Array.isArray(parsed.products) ? parsed.products : [],
+                    invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
+                    customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+                    users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : getDefaultDB().users,
+                    nextInvoiceNo: typeof parsed.nextInvoiceNo === 'number' ? parsed.nextInvoiceNo : 1001
+                };
+            } catch (err) {
+                console.error('Failed to load DB:', err);
+                db = getDefaultDB();
+            }
+        }
+
+        function saveDB() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (err) {
+                console.error('Failed to save DB:', err);
+                showToast(currentLang === 'bn' ? 'ডেটা সেভ করতে সমস্যা হয়েছে।' : 'Error saving data.', 'error');
+            }
+        }
+
+        // ==========================================
+        // 3. UI HELPERS (TOAST, CONFIRM, LOGO)
+        // ==========================================
+        let toastTimer = null;
+        function showToast(msg, type = 'info') {
+            const banner = document.getElementById('toast-banner');
+            const textEl = document.getElementById('toast-message');
+            if (!banner || !textEl) return;
+            textEl.textContent = msg;
+            banner.classList.remove('hidden', 'bg-slate-900', 'bg-emerald-700', 'bg-rose-700');
+            if (type === 'success') banner.classList.add('bg-emerald-700');
+            else if (type === 'error') banner.classList.add('bg-rose-700');
+            else banner.classList.add('bg-slate-900');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 3500);
+        }
+
+        function hideToast() {
+            const banner = document.getElementById('toast-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function askConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            const titleEl = document.getElementById('confirm-title');
+            const textEl = document.getElementById('confirm-text');
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            titleEl.textContent = title;
+            textEl.textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            cancelBtn.onclick = cleanup;
+            okBtn.onclick = () => {
+                cleanup();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+        }
+
+        function getMFALogoSVG(size = 44) {
+            return `
+                <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0 drop-shadow">
+                    <defs>
+                        <linearGradient id="mfaGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#2563EB"/>
+                            <stop offset="55%" stop-color="#10B981"/>
+                            <stop offset="100%" stop-color="#F59E0B"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#mfaGrad)"/>
+                    <path d="M12 43V21L21 32L30 21V43" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M35 43V21H44M35 32H42" stroke="#FEF08A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M47 43L52 21L57 43M48.5 36H55.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            `;
+        }
+
+        function renderAllLogos() {
+            const authLogo = document.getElementById('auth-logo-container');
+            const headerLogo = document.getElementById('header-logo-container');
+            const invLogo = document.getElementById('invoice-logo-container');
+            if (authLogo) authLogo.innerHTML = getMFALogoSVG(60);
+            if (headerLogo) headerLogo.innerHTML = getMFALogoSVG(42);
+            if (invLogo) invLogo.innerHTML = getMFALogoSVG(46);
+        }
+
+        function formatMoney(val) {
+            const num = Number(val) || 0;
+            return '৳' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // ==========================================
+        // 4. LANGUAGE SWITCHER
+        // ==========================================
+        function toggleLanguage() {
+            currentLang = currentLang === 'bn' ? 'en' : 'bn';
+            applyLanguage();
+        }
+
+        function applyLanguage() {
+            const dict = I18N[currentLang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) {
+                    el.textContent = dict[key];
+                }
+            });
+
+            const headerLangBtn = document.getElementById('lang-toggle-label');
+            if (headerLangBtn) {
+                headerLangBtn.textContent = currentLang === 'bn' ? 'English' : 'বাংলা';
+            }
+
+            if (currentUser) {
+                renderCurrentView();
+            }
+        }
+
+        // ==========================================
+        // 5. AUTHENTICATION & USER APPROVALS
+        // ==========================================
+        function setAuthMode(mode) {
+            const loginForm = document.getElementById('login-form');
+            const signupForm = document.getElementById('signup-form');
+            const tabLogin = document.getElementById('tab-login-btn');
+            const tabSignup = document.getElementById('tab-signup-btn');
+
+            if (mode === 'signup') {
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+                tabSignup.classList.add('bg-white', 'text-blue-700', 'shadow-sm');
+                tabSignup.classList.remove('text-slate-600');
+                tabLogin.classList.remove('bg-white', 'text-blue-700', 'shadow-sm');
+                tabLogin.classList.add('text-slate-600');
+            } else {
+                signupForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                tabLogin.classList.add('bg-white', 'text-blue-700', 'shadow-sm');
+                tabLogin.classList.remove('text-slate-600');
+                tabSignup.classList.remove('bg-white', 'text-blue-700', 'shadow-sm');
+                tabSignup.classList.add('text-slate-600');
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const u = (document.getElementById('login-username').value || '').trim();
+            const p = document.getElementById('login-password').value || '';
+
+            const found = db.users.find(user => user.username.toLowerCase() === u.toLowerCase() && user.passwordHash === p);
+            if (!found) {
+                showToast(currentLang === 'bn' ? 'ভুল ইউজারনেম বা পাসওয়ার্ড!' : 'Invalid username or password!', 'error');
+                return;
+            }
+
+            if (found.status !== 'approved') {
+                showToast(currentLang === 'bn' ? 'আপনার অ্যাকাউন্ট এখনো Main Admin অনুমোদন করেননি।' : 'Your account is pending Main Admin approval.', 'error');
+                return;
+            }
+
+            currentUser = found;
+            document.getElementById('login-password').value = '';
+            showAppShell();
+            showToast(currentLang === 'bn' ? `স্বাগতম, ${currentUser.name}!` : `Welcome, ${currentUser.name}!`, 'success');
+        }
+
+        function handleSignup(event) {
+            event.preventDefault();
+            const name = (document.getElementById('signup-name').value || '').trim();
+            const role = document.getElementById('signup-role').value;
+            const username = (document.getElementById('signup-username').value || '').trim();
+            const password = document.getElementById('signup-password').value || '';
+
+            if (!name || !username || password.length < 4) {
+                showToast(currentLang === 'bn' ? 'সব তথ্য সঠিকভাবে পূরণ করুন।' : 'Please fill all fields properly.', 'error');
+                return;
+            }
+
+            if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                showToast(currentLang === 'bn' ? 'এই ইউজারনেম ইতিমধ্যে ব্যবহৃত হয়েছে।' : 'Username already taken.', 'error');
+                return;
+            }
+
+            const managerCount = db.users.filter(u => u.role === 'manager' && u.status !== 'rejected').length;
+            const staffCount = db.users.filter(u => u.role === 'staff' && u.status !== 'rejected').length;
+
+            if (role === 'manager' && managerCount >= 1) {
+                showToast(currentLang === 'bn' ? 'সর্বোচ্চ ১ জন ম্যানেজার অ্যাকাউন্ট অনুমোদিত।' : 'Maximum 1 Manager account allowed.', 'error');
+                return;
+            }
+            if (role === 'staff' && staffCount >= 9) {
+                showToast(currentLang === 'bn' ? 'সর্বোচ্চ ৯ জন কর্মচারী অ্যাকাউন্ট অনুমোদিত।' : 'Maximum 9 Staff accounts allowed.', 'error');
+                return;
+            }
+
+            db.users.push({
+                id: 'u-' + Date.now(),
+                name,
+                username,
+                passwordHash: password,
+                role,
+                status: 'pending'
+            });
+            saveDB();
+            document.getElementById('signup-form').reset();
+            setAuthMode('login');
+            showToast(currentLang === 'bn' ? 'অ্যাকাউন্ট রিকোয়েস্ট পাঠানো হয়েছে। অ্যাডমিন অনুমোদন করলে লগইন করতে পারবেন।' : 'Account request submitted. Awaiting Admin approval.', 'success');
+        }
+
+        function lockApp() {
+            stopCameraScanner();
+            currentUser = null;
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            setAuthMode('login');
+        }
+
+        function showAppShell() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+
+            const badge = document.getElementById('current-user-badge');
+            badge.textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+
+            // Role-based permissions
+            const isAdmin = currentUser.role === 'admin';
+            const isManager = currentUser.role === 'manager';
+
+            // Backup allowed for Admin & Manager; Restore only for Admin
+            document.getElementById('backup-btn').classList.toggle('hidden', !(isAdmin || isManager));
+            document.getElementById('restore-label').classList.toggle('hidden', !isAdmin);
+
+            // Users tab only for Admin
+            document.getElementById('nav-tab-users').classList.toggle('hidden', !isAdmin);
+
+            // Hide buy rate & profit for staff
+            document.querySelectorAll('.buy-price-col, .profit-col').forEach(el => {
+                el.classList.toggle('hidden', !isAdmin && !isManager);
+            });
+            const profitCard = document.getElementById('card-net-profit');
+            if (profitCard) {
+                profitCard.classList.toggle('hidden', !isAdmin && !isManager);
+            }
+
+            // Default tab based on role
+            if (!isAdmin && !isManager) {
+                switchTab('invoice');
+            } else {
+                switchTab('dashboard');
+            }
+
+            updatePendingBadge();
+            applyLanguage();
+        }
+
+        function updatePendingBadge() {
+            const badge = document.getElementById('pending-users-badge');
+            if (!badge) return;
+            const pendingCount = db.users.filter(u => u.status === 'pending').length;
+            if (pendingCount > 0) {
+                badge.textContent = pendingCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function approveUser(userId) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const target = db.users.find(u => u.id === userId);
+            if (!target) return;
+
+            if (target.role === 'manager') {
+                const approvedManagers = db.users.filter(u => u.role === 'manager' && u.status === 'approved' && u.id !== userId).length;
+                if (approvedManagers >= 1) {
+                    showToast(currentLang === 'bn' ? 'ইতিমধ্যে ১ জন ম্যানেজার অনুমোদিত আছেন।' : '1 Manager is already approved.', 'error');
+                    return;
+                }
+            }
+            if (target.role === 'staff') {
+                const approvedStaff = db.users.filter(u => u.role === 'staff' && u.status === 'approved' && u.id !== userId).length;
+                if (approvedStaff >= 9) {
+                    showToast(currentLang === 'bn' ? 'ইতিমধ্যে ৯ জন কর্মচারী অনুমোদিত আছেন।' : '9 Staff accounts are already approved.', 'error');
+                    return;
+                }
+            }
+
+            target.status = 'approved';
+            saveDB();
+            updatePendingBadge();
+            renderUsersTable();
+            showToast(currentLang === 'bn' ? `${target.name} অনুমোদিত হয়েছেন।` : `${target.name} approved.`, 'success');
+        }
+
+        function blockUser(userId) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const target = db.users.find(u => u.id === userId);
+            if (!target || target.role === 'admin') return;
+            target.status = 'blocked';
+            saveDB();
+            updatePendingBadge();
+            renderUsersTable();
+            showToast(currentLang === 'bn' ? `${target.name} ব্লক করা হয়েছে।` : `${target.name} blocked.`, 'info');
+        }
+
+        // ==========================================
+        // 6. TAB NAVIGATION & RENDERING
+        // ==========================================
+        function switchTab(tabName) {
+            if (tabName === 'users' && (!currentUser || currentUser.role !== 'admin')) {
+                tabName = 'dashboard';
+            }
+            stopCameraScanner();
+            activeTab = tabName;
+
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            const activeSec = document.getElementById('section-' + tabName);
+            if (activeSec) activeSec.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                const isSelected = btn.getAttribute('data-tab') === tabName;
+                btn.classList.toggle('bg-blue-600', isSelected);
+                btn.classList.toggle('text-white', isSelected);
+                btn.classList.toggle('text-slate-300', !isSelected);
+            });
+
+            renderCurrentView();
+        }
+
+        function renderCurrentView() {
+            renderDashboard();
+            initInvoiceForm();
+            renderStockTable();
+            renderLedgerTable();
+            renderHistoryTable();
+            if (currentUser && currentUser.role === 'admin') {
+                renderUsersTable();
+            }
+        }
+
+        function renderDashboard() {
+            const totalSales = db.invoices.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0);
+            const totalProfit = db.invoices.reduce((sum, inv) => sum + (Number(inv.profit) || 0), 0);
+            const customerDue = db.customers.reduce((sum, c) => sum + Math.max(0, Number(c.due) || 0), 0);
+            const stockValue = db.products.reduce((sum, p) => sum + ((Number(p.buyRate) || 0) * (Number(p.qty) || 0)), 0);
+
+            document.getElementById('stat-total-sales').textContent = formatMoney(totalSales);
+            document.getElementById('stat-net-profit').textContent = formatMoney(totalProfit);
+            document.getElementById('stat-customer-due').textContent = formatMoney(customerDue);
+            document.getElementById('stat-stock-value').textContent = formatMoney(stockValue);
+
+            const lowStock = db.products.filter(p => (Number(p.qty) || 0) < 10);
+            const container = document.getElementById('low-stock-list');
+            if (lowStock.length === 0) {
+                container.innerHTML = `<span class="text-emerald-700 font-medium">${currentLang === 'bn' ? 'সব পণ্যের স্টক পর্যাপ্ত আছে।' : 'All products have sufficient stock.'}</span>`;
+            } else {
+                container.innerHTML = `<div class="flex flex-wrap gap-2">` + lowStock.map(p =>
+                    `<span class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">${esc(p.name)}: ${p.qty}</span>`
+                ).join('') + `</div>`;
+            }
+        }
+
+        // ==========================================
+        // 7. SALES INVOICE & BARCODE SCANNER
+        // ==========================================
+        function initInvoiceForm() {
+            document.getElementById('invoice-number').textContent = 'INV-' + db.nextInvoiceNo;
+            document.getElementById('invoice-date').textContent = new Date().toLocaleDateString('en-GB');
+            document.getElementById('invoice-seller').textContent = currentUser ? currentUser.name : '';
+
+            const select = document.getElementById('inv-product-select');
+            const prevVal = select.value;
+            select.innerHTML = `<option value="">-- ${currentLang === 'bn' ? 'পণ্য সিলেক্ট করুন' : 'Select Product'} --</option>` +
+                db.products.map(p => `<option value="${p.id}">${p.name} (${currentLang === 'bn' ? 'স্টক' : 'Stock'}: ${p.qty}) - ৳${p.saleRate}</option>`).join('');
+
+            if (prevVal && db.products.some(p => p.id === prevVal)) {
+                select.value = prevVal;
+            }
+            onInvoiceProductSelect();
+            renderInvoiceItems();
+        }
+
+        function onInvoiceProductSelect() {
+            const id = document.getElementById('inv-product-select').value;
+            const prod = db.products.find(p => p.id === id);
+            document.getElementById('inv-item-rate').value = prod ? prod.saleRate : '';
+        }
+
+        function addInvoiceItem(customProductId = null, customQty = null) {
+            const prodId = customProductId || document.getElementById('inv-product-select').value;
+            const prod = db.products.find(p => p.id === prodId);
+            if (!prod) {
+                showToast(currentLang === 'bn' ? 'দয়া করে একটি পণ্য নির্বাচন করুন।' : 'Please select a product.', 'error');
+                return;
+            }
+
+            const rate = customProductId ? Number(prod.saleRate) : Number(document.getElementById('inv-item-rate').value);
+            const qty = customQty !== null ? Number(customQty) : Number(document.getElementById('inv-item-qty').value);
+
+            if (isNaN(rate) || rate < 0 || isNaN(qty) || qty <= 0) {
+                showToast(currentLang === 'bn' ? 'সঠিক দর ও পরিমাণ দিন।' : 'Enter valid rate and quantity.', 'error');
+                return;
+            }
+
+            const existing = invoiceItems.find(item => item.productId === prod.id);
+            const currentInCart = existing ? existing.qty : 0;
+            if (currentInCart + qty > prod.qty) {
+                showToast(currentLang === 'bn' ? `স্টকে মাত্র ${prod.qty} পিস আছে!` : `Only ${prod.qty} in stock!`, 'error');
+                return;
+            }
+
+            if (existing) {
+                existing.qty += qty;
+                existing.rate = rate;
+            } else {
+                invoiceItems.push({
+                    productId: prod.id,
+                    name: prod.name,
+                    buyRate: Number(prod.buyRate) || 0,
+                    rate,
+                    qty
+                });
+            }
+
+            if (!customProductId) {
+                document.getElementById('inv-item-qty').value = 1;
+            }
+            renderInvoiceItems();
+        }
+
+        function removeInvoiceItem(index) {
+            invoiceItems.splice(index, 1);
+            renderInvoiceItems();
+        }
+
+        function renderInvoiceItems() {
+            const tbody = document.getElementById('invoice-items-body');
+            if (invoiceItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400 text-xs">${currentLang === 'bn' ? 'কোনো পণ্য যুক্ত করা হয়নি' : 'No items added yet'}</td></tr>`;
+            } else {
+                tbody.innerHTML = invoiceItems.map((item, idx) => {
+                    const lineTotal = item.rate * item.qty;
+                    return `
+                        <tr>
+                            <td class="py-2.5 px-3">${idx + 1}</td>
+                            <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(item.name)}</td>
+                            <td class="py-2.5 px-3 text-right">${formatMoney(item.rate)}</td>
+                            <td class="py-2.5 px-3 text-right">${item.qty}</td>
+                            <td class="py-2.5 px-3 text-right font-bold">${formatMoney(lineTotal)}</td>
+                            <td class="py-2.5 px-3 text-center no-print">
+                                <button type="button" onclick="removeInvoiceItem(${idx})" class="text-rose-600 hover:text-rose-800 font-bold text-xs px-2 py-1 rounded bg-rose-50">✕</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            recalcInvoiceTotals();
+        }
+
+        function recalcInvoiceTotals() {
+            const subtotal = invoiceItems.reduce((sum, item) => sum + (item.rate * item.qty), 0);
+            const discount = Math.max(0, Number(document.getElementById('inv-discount').value) || 0);
+            const grandTotal = Math.max(0, subtotal - discount);
+            const paid = Math.max(0, Number(document.getElementById('inv-paid').value) || 0);
+            const due = Math.max(0, grandTotal - paid);
+
+            document.getElementById('inv-subtotal').textContent = formatMoney(subtotal);
+            document.getElementById('inv-grand-total').textContent = formatMoney(grandTotal);
+            document.getElementById('inv-due').textContent = formatMoney(due);
+        }
+
+        function handleBarcodeKeydown(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const code = (event.target.value || '').trim();
+                if (!code) return;
+                processScannedBarcode(code);
+                event.target.value = '';
+            }
+        }
+
+        function processScannedBarcode(code) {
+            const prod = db.products.find(p => (p.barcode || '').toLowerCase() === code.toLowerCase());
+            if (!prod) {
+                showToast(currentLang === 'bn' ? `বারকোড "${code}" পাওয়া যায়নি!` : `Barcode "${code}" not found!`, 'error');
+                return;
+            }
+            addInvoiceItem(prod.id, 1);
+            showToast(currentLang === 'bn' ? `যুক্ত হয়েছে: ${prod.name}` : `Added: ${prod.name}`, 'success');
+        }
+
+        async function toggleCameraScanner() {
+            const box = document.getElementById('camera-scanner-box');
+            if (!box.classList.contains('hidden')) {
+                stopCameraScanner();
+                return;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast(currentLang === 'bn' ? 'এই ডিভাইসে ক্যামেরা সাপোর্ট নেই।' : 'Camera not supported on this device.', 'error');
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                const video = document.getElementById('camera-video');
+                video.srcObject = cameraStream;
+                box.classList.remove('hidden');
+
+                if ('BarcodeDetector' in window) {
+                    const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code'] });
+                    scanInterval = setInterval(async () => {
+                        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                            try {
+                                const barcodes = await detector.detect(video);
+                                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                                    processScannedBarcode(barcodes[0].rawValue);
+                                    stopCameraScanner();
+                                }
+                            } catch (_) {}
+                        }
+                    }, 600);
+                }
+            } catch (err) {
+                console.error(err);
+                showToast(currentLang === 'bn' ? 'ক্যামেরা অনুমতি পাওয়া যায়নি।' : 'Camera permission denied.', 'error');
+            }
+        }
+
+        function stopCameraScanner() {
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+                cameraStream = null;
+            }
+            const box = document.getElementById('camera-scanner-box');
+            if (box) box.classList.add('hidden');
+        }
+
+        function saveInvoice() {
+            if (invoiceItems.length === 0) {
+                showToast(currentLang === 'bn' ? 'অন্তত একটি পণ্য যুক্ত করুন।' : 'Add at least one item.', 'error');
+                return;
+            }
+
+            const customerName = (document.getElementById('inv-customer-name').value || 'Walk-in Customer').trim();
+            const customerPhone = (document.getElementById('inv-customer-phone').value || '').trim();
+            const subtotal = invoiceItems.reduce((sum, item) => sum + (item.rate * item.qty), 0);
+            const discount = Math.max(0, Number(document.getElementById('inv-discount').value) || 0);
+            const grandTotal = Math.max(0, subtotal - discount);
+            const paid = Math.max(0, Number(document.getElementById('inv-paid').value) || 0);
+            const due = Math.max(0, grandTotal - paid);
+
+            const totalBuyCost = invoiceItems.reduce((sum, item) => sum + (item.buyRate * item.qty), 0);
+            const profit = grandTotal - totalBuyCost;
+
+            // Deduct stock
+            for (const item of invoiceItems) {
+                const prod = db.products.find(p => p.id === item.productId);
+                if (prod) {
+                    prod.qty = Math.max(0, (Number(prod.qty) || 0) - item.qty);
+                }
+            }
+
+            // Update customer ledger if due > 0 or customer exists
+            if (due > 0 || customerPhone) {
+                let cust = db.customers.find(c => c.name.toLowerCase() === customerName.toLowerCase());
+                if (cust) {
+                    cust.due = (Number(cust.due) || 0) + due;
+                    if (customerPhone) cust.phone = customerPhone;
+                } else if (due > 0) {
+                    db.customers.push({
+                        id: 'c-' + Date.now(),
+                        name: customerName,
+                        phone: customerPhone,
+                        due
+                    });
+                }
+            }
+
+            const invNo = 'INV-' + db.nextInvoiceNo;
+            db.nextInvoiceNo += 1;
+
+            db.invoices.unshift({
+                id: 'inv-' + Date.now(),
+                invNo,
+                date: new Date().toLocaleDateString('en-GB'),
+                customerName,
+                customerPhone,
+                soldBy: currentUser ? currentUser.name : 'Admin',
+                items: JSON.parse(JSON.stringify(invoiceItems)),
+                subtotal,
+                discount,
+                grandTotal,
+                paid,
+                due,
+                profit
+            });
+
+            saveDB();
+            invoiceItems = [];
+            document.getElementById('inv-discount').value = 0;
+            document.getElementById('inv-paid').value = 0;
+            document.getElementById('inv-customer-phone').value = '';
+            renderCurrentView();
+            showToast(currentLang === 'bn' ? `রশিদ ${invNo} সফলভাবে সেভ হয়েছে!` : `Invoice ${invNo} saved!`, 'success');
+        }
+
+        // ==========================================
+        // 8. STOCK PURCHASE & STOCK REPORT
+        // ==========================================
+        function handleStockPurchase(event) {
+            event.preventDefault();
+            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'manager')) {
+                showToast(currentLang === 'bn' ? 'শুধুমাত্র অ্যাডমিন বা ম্যানেজার স্টক ক্রয় করতে পারেন।' : 'Only Admin or Manager can purchase stock.', 'error');
+                return;
+            }
+
+            const name = (document.getElementById('pur-name').value || '').trim();
+            const barcode = (document.getElementById('pur-barcode').value || '').trim();
+            const buyRate = Number(document.getElementById('pur-buy-rate').value) || 0;
+            const saleRate = Number(document.getElementById('pur-sale-rate').value) || 0;
+            const qty = Number(document.getElementById('pur-qty').value) || 0;
+            const supplier = (document.getElementById('pur-supplier').value || '').trim();
+
+            if (!name || qty <= 0) {
+                showToast(currentLang === 'bn' ? 'পণ্যের নাম ও সঠিক পরিমাণ দিন।' : 'Enter product name and valid quantity.', 'error');
+                return;
+            }
+
+            const existing = db.products.find(p =>
+                p.name.toLowerCase() === name.toLowerCase() ||
+                (barcode && p.barcode && p.barcode.toLowerCase() === barcode.toLowerCase())
+            );
+
+            if (existing) {
+                existing.qty = (Number(existing.qty) || 0) + qty;
+                existing.buyRate = buyRate;
+                existing.saleRate = saleRate;
+                if (barcode) existing.barcode = barcode;
+                if (supplier) existing.supplier = supplier;
+            } else {
+                db.products.push({
+                    id: 'p-' + Date.now(),
+                    name,
+                    barcode,
+                    buyRate,
+                    saleRate,
+                    qty,
+                    supplier
+                });
+            }
+
+            saveDB();
+            document.getElementById('purchase-form').reset();
+            renderCurrentView();
+            showToast(currentLang === 'bn' ? 'স্টক সফলভাবে আপডেট হয়েছে!' : 'Stock updated successfully!', 'success');
+        }
+
+        function deleteProduct(prodId) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast(currentLang === 'bn' ? 'শুধুমাত্র Main Admin পণ্য ডিলিট করতে পারেন।' : 'Only Main Admin can delete products.', 'error');
+                return;
+            }
+            askConfirm(
+                currentLang === 'bn' ? 'পণ্য ডিলিট করুন' : 'Delete Product',
+                currentLang === 'bn' ? 'আপনি কি নিশ্চিতভাবে এই পণ্যটি ডিলিট করতে চান?' : 'Are you sure you want to delete this product?',
+                () => {
+                    db.products = db.products.filter(p => p.id !== prodId);
+                    saveDB();
+                    renderCurrentView();
+                    showToast(currentLang === 'bn' ? 'পণ্য ডিলিট করা হয়েছে।' : 'Product deleted.', 'info');
+                }
+            );
+        }
+
+        function renderStockTable() {
+            const tbody = document.getElementById('stock-table-body');
+            const showBuy = currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager');
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            if (db.products.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400 text-xs">${currentLang === 'bn' ? 'স্টকে কোনো পণ্য নেই' : 'No products in stock'}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = db.products.map(p => {
+                const isLow = (Number(p.qty) || 0) < 10;
+                return `
+                    <tr class="${isLow ? 'bg-rose-50/50' : ''}">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(p.name)}</td>
+                        <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${p.barcode || '-'}</td>
+                        <td class="py-2.5 px-3 text-right buy-price-col ${showBuy ? '' : 'hidden'}">${formatMoney(p.buyRate)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-blue-700">${formatMoney(p.saleRate)}</td>
+                        <td class="py-2.5 px-3 text-right font-bold ${isLow ? 'text-rose-600' : 'text-emerald-700'}">${p.qty}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            ${isAdmin
+                                ? `<button type="button" onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Delete</button>`
+                                : `<span class="text-xs text-slate-400">-</span>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 9. CUSTOMER LEDGER & SALES HISTORY
+        // ==========================================
+        function renderLedgerTable() {
+            const tbody = document.getElementById('ledger-table-body');
+            const dueCustomers = db.customers.filter(c => (Number(c.due) || 0) > 0);
+
+            if (dueCustomers.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-400 text-xs">${currentLang === 'bn' ? 'কোনো বকেয়া কাস্টমার নেই' : 'No pending customer dues'}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = dueCustomers.map(c => `
+                <tr>
+                    <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(c.name)}</td>
+                    <td class="py-2.5 px-3 text-slate-600">${c.phone || '-'}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-rose-600">${formatMoney(c.due)}</td>
+                    <td class="py-2.5 px-3 text-center">
+                        <div class="inline-flex items-center gap-1.5">
+                            <input type="number" id="collect-input-${c.id}" min="1" max="${c.due}" placeholder="৳" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs text-right">
+                            <button type="button" onclick="collectCustomerDue('${c.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                                ${currentLang === 'bn' ? 'জমা নিন' : 'Collect'}
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function collectCustomerDue(custId) {
+            const cust = db.customers.find(c => c.id === custId);
+            const input = document.getElementById('collect-input-' + custId);
+            if (!cust || !input) return;
+
+            const amt = Number(input.value) || 0;
+            if (amt <= 0 || amt > cust.due) {
+                showToast(currentLang === 'bn' ? 'সঠিক জমার পরিমাণ লিখুন।' : 'Enter valid collection amount.', 'error');
+                return;
+            }
+
+            cust.due = Math.max(0, (Number(cust.due) || 0) - amt);
+            saveDB();
+            renderCurrentView();
+            showToast(currentLang === 'bn' ? `${cust.name}-এর ${formatMoney(amt)} বকেয়া জমা হয়েছে।` : `Collected ${formatMoney(amt)} from ${cust.name}.`, 'success');
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('history-table-body');
+            const showProfit = currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager');
+
+            if (db.invoices.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400 text-xs">${currentLang === 'bn' ? 'এখনো কোনো বিক্রয় হয়নি' : 'No sales recorded yet'}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = db.invoices.map(inv => `
+                <tr>
+                    <td class="py-2.5 px-3 font-mono text-xs font-bold text-blue-700">${inv.invNo}</td>
+                    <td class="py-2.5 px-3 text-xs text-slate-600">${inv.date}</td>
+                    <td class="py-2.5 px-3 font-medium text-slate-800">${esc(inv.customerName)}</td>
+                    <td class="py-2.5 px-3 text-xs text-slate-600">${esc(inv.soldBy)}</td>
+                    <td class="py-2.5 px-3 text-right font-bold">${formatMoney(inv.grandTotal)}</td>
+                    <td class="py-2.5 px-3 text-right font-semibold ${inv.due > 0 ? 'text-rose-600' : 'text-slate-500'}">${formatMoney(inv.due)}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-emerald-700 profit-col ${showProfit ? '' : 'hidden'}">${formatMoney(inv.profit)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('users-table-body');
+            const quotaEl = document.getElementById('role-quota-info');
+            if (!tbody) return;
+
+            const approvedManagers = db.users.filter(u => u.role === 'manager' && u.status === 'approved').length;
+            const approvedStaff = db.users.filter(u => u.role === 'staff' && u.status === 'approved').length;
+            if (quotaEl) {
+                quotaEl.textContent = currentLang === 'bn'
+                    ? `ম্যানেজার: ${approvedManagers}/1 | কর্মচারী: ${approvedStaff}/9`
+                    : `Manager: ${approvedManagers}/1 | Staff: ${approvedStaff}/9`;
+            }
+
+            tbody.innerHTML = db.users.map(u => {
+                const statusColor = u.status === 'approved'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : (u.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+
+                return `
+                    <tr>
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(u.name)}</td>
+                        <td class="py-2.5 px-3 font-mono text-xs">${esc(u.username)}</td>
+                        <td class="py-2.5 px-3 uppercase text-xs font-bold text-slate-600">${u.role}</td>
+                        <td class="py-2.5 px-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusColor}">${u.status}</span></td>
+                        <td class="py-2.5 px-3 text-center">
+                            ${u.role === 'admin'
+                                ? `<span class="text-xs text-slate-400">Main Admin</span>`
+                                : `<div class="inline-flex gap-1.5">
+                                    ${u.status !== 'approved' ? `<button type="button" onclick="approveUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Approve</button>` : ''}
+                                    ${u.status !== 'blocked' ? `<button type="button" onclick="blockUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Block</button>` : ''}
+                                   </div>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 10. BACKUP & RESTORE
+        // ==========================================
+        function exportBackup() {
+            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'manager')) {
+                showToast(currentLang === 'bn' ? 'ব্যাকআপ নেওয়ার অনুমতি নেই।' : 'Not permitted to backup.', 'error');
+                return;
+            }
+            try {
+                const dataStr = JSON.stringify(Object.assign({}, db, { users: undefined }), null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const stamp = new Date().toISOString().slice(0, 10);
+                a.href = url;
+                a.download = `MFA_Enterprise_Backup_${stamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast(currentLang === 'bn' ? 'ব্যাকআপ ফাইল ডাউনলোড হয়েছে!' : 'Backup file downloaded!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(currentLang === 'bn' ? 'ব্যাকআপ তৈরি করতে সমস্যা হয়েছে।' : 'Backup failed.', 'error');
+            }
+        }
+
+        function importBackup(event) {
+            const fileInput = event.target;
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast(currentLang === 'bn' ? 'শুধুমাত্র Main Admin রিস্টোর করতে পারেন।' : 'Only Main Admin can restore.', 'error');
+                fileInput.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.products) || !Array.isArray(parsed.invoices)) {
+                        showToast(currentLang === 'bn' ? 'সঠিক ব্যাকআপ ফাইল নয়।' : 'Invalid backup file.', 'error');
+                        fileInput.value = '';
+                        return;
+                    }
+                    db = {
+                        products: parsed.products,
+                        invoices: parsed.invoices,
+                        customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+                        users: db.users,
+                        nextInvoiceNo: typeof parsed.nextInvoiceNo === 'number' ? parsed.nextInvoiceNo : 1001
+                    };
+                    saveDB();
+                    renderCurrentView();
+                    showToast(currentLang === 'bn' ? 'ডেটা সফলভাবে রিস্টোর হয়েছে!' : 'Data restored successfully!', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast(currentLang === 'bn' ? 'ফাইলটি পড়া যায়নি।' : 'Could not parse backup file.', 'error');
+                } finally {
+                    fileInput.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // 11. INITIALIZATION
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', function () {
+            loadDB();
+            renderAllLogos();
+            applyLanguage();
+            setAuthMode('login');
+        });
+    </script>
+<!-- ===== SECURE CLOUD MODULE (Firebase Auth + Firestore) ===== -->
+<button id="sync-fab" type="button" onclick="MFACloud.open()" class="no-print fixed bottom-4 left-4 z-[9000] w-11 h-11 rounded-full bg-slate-900 text-white shadow-xl text-lg flex items-center justify-center border border-slate-600" title="Cloud setup">☁<span id="sync-dot" class="absolute top-0 right-0 w-3 h-3 rounded-full bg-slate-400 border-2 border-white"></span></button>
+<div id="sync-modal" class="fixed inset-0 z-[10001] hidden bg-slate-900/70 items-center justify-center p-4 no-print">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <h3 class="text-lg font-bold text-slate-900 mb-1">☁ ক্লাউড সেটআপ</h3>
+    <p id="sync-status" class="text-xs text-slate-500 mb-3"></p>
+    <p class="text-xs text-slate-600 mb-2">Firebase Console → Project settings → Your apps → Web app থেকে <b>firebaseConfig</b> কপি করে পেস্ট করুন:</p>
+    <textarea id="sync-cfg" rows="6" class="w-full border border-slate-300 rounded-xl p-2 text-xs font-mono" placeholder='apiKey: "...", authDomain: "...", projectId: "...", appId: "..."'></textarea>
+    <div id="sync-share" class="hidden mt-3 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl">
+      <p class="text-[11px] text-emerald-800 mb-1.5">কর্মচারীদের ব্রাউজারে সেটআপ এক ট্যাপে করতে এই লিংক পাঠান (এতে শুধু Firebase কনফিগ আছে, কোনো পাসওয়ার্ড নেই):</p>
+      <button type="button" onclick="MFACloud.copyLink()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">সেটআপ লিংক কপি করুন</button>
+    </div>
+    <div class="flex justify-between gap-2 mt-3">
+      <button type="button" onclick="MFACloud.disconnect()" class="px-3 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">সংযোগ মুছুন</button>
+      <div class="flex gap-2">
+        <button type="button" onclick="MFACloud.close()" class="px-3 py-2 rounded-xl bg-slate-200 text-xs font-bold">বন্ধ</button>
+        <button type="button" onclick="MFACloud.save()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">সংযুক্ত করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const MFACloud = (function () {
+    // ---- settings ----
+    const OWNER_USERNAME = 'arif';                 // Main Admin username (must match the Firestore rules)
+    const EMAIL_DOMAIN = '@mfa-enterprise.app';    // usernames are turned into internal emails
+    const EMBEDDED_CONFIG = null;                  // optional: paste firebaseConfig object here to bake it into the file
+    // ------------------
+    const CFG_KEY = 'MFA_FB_CONFIG', CLIENT = Math.random().toString(36).slice(2), VER = '10.12.2';
+    const BASE = 'https://www.gstatic.com/firebasejs/' + VER + '/';
+    let auth = null, fs = null, dataRef = null;
+    let applying = false, pushTimer = null, synced = true, signupBusy = false;
+    let unsubProfile = null, unsubData = null, unsubUsers = null;
+    let cloudUsers = [];
+    const $ = id => document.getElementById(id);
+    const bn = () => currentLang === 'bn';
+    const T = (b, e) => bn() ? b : e;
+
+    function status(text, color) {
+        if ($('sync-status')) $('sync-status').textContent = text;
+        if ($('sync-dot')) $('sync-dot').style.background = color || '#94a3b8';
+    }
+    function banner(msg, tone) {
+        let el = $('auth-banner');
+        if (!el) {
+            el = document.createElement('div'); el.id = 'auth-banner';
+            const tabs = document.querySelector('#auth-screen .grid.grid-cols-2');
+            tabs.parentNode.insertBefore(el, tabs);
+        }
+        el.className = 'text-[11px] text-center p-2.5 rounded-xl mb-4 border ' + (tone === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800');
+        el.textContent = msg; el.style.display = msg ? '' : 'none';
+    }
+    const emailOf = u => u.trim().toLowerCase() + EMAIL_DOMAIN;
+    const validUser = u => /^[a-z0-9._-]{3,30}$/.test(u.trim().toLowerCase());
+
+    function getCfg() {
+        if (EMBEDDED_CONFIG) return EMBEDDED_CONFIG;
+        try { return JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) { return null; }
+    }
+    function parseCfg(text) {
+        const cfg = {}, re = /["']?(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId)["']?\s*:\s*["']([^"']+)["']/g;
+        let m; while ((m = re.exec(text))) cfg[m[1]] = m[2];
+        return cfg;
+    }
+    function loadScript(src) {
+        return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load failed')); document.head.appendChild(s); });
+    }
+    function authError(err) {
+        const c = (err && err.code) || '';
+        if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(c)) return T('ভুল ইউজারনেম বা পাসওয়ার্ড!', 'Invalid username or password!');
+        if (c === 'auth/too-many-requests') return T('অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।', 'Too many attempts. Try again later.');
+        if (c === 'auth/network-request-failed') return T('ইন্টারনেট সংযোগ নেই।', 'No internet connection.');
+        if (c === 'auth/email-already-in-use') return T('এই ইউজারনেম ইতিমধ্যে ব্যবহৃত হয়েছে।', 'Username already taken.');
+        if (c === 'auth/weak-password') return T('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', 'Password must be at least 6 characters.');
+        if (c === 'auth/operation-not-allowed') return T('Firebase-এ Email/Password সাইন-ইন চালু করা হয়নি।', 'Enable Email/Password sign-in in Firebase.');
+        if (c === 'permission-denied') return T('অনুমতি নেই (Firestore Rules দেখুন)।', 'Permission denied (check Firestore rules).');
+        return (err && err.message) || 'Error';
+    }
+
+    // ---- UI helpers ----
+    function lockUI() {
+        stopCameraScanner();
+        currentUser = null;
+        $('app-shell').classList.add('hidden');
+        $('auth-screen').classList.remove('hidden');
+        setAuthMode('login');
+    }
+    function refreshViews() {
+        try {
+            if (!currentUser) return;
+            renderDashboard(); renderStockTable(); renderLedgerTable(); renderHistoryTable();
+            updatePendingBadge();
+            if (currentUser.role === 'admin') renderUsersTable();
+        } catch (e) { console.error(e); }
+    }
+
+    // ---- data sync ----
+    function persistLocal() {
+        try { const { users, ...rest } = db; localStorage.setItem(STORAGE_KEY, JSON.stringify(rest)); } catch (e) { console.error(e); }
+    }
+    function applyRemote(d) {
+        applying = true;
+        try { localStorage.setItem(STORAGE_KEY, d.data); loadDB(); db.users = cloudUsers; }
+        finally { applying = false; }
+        refreshViews();
+    }
+    function push() {
+        if (!dataRef || !currentUser) return;
+        const { users, ...rest } = db;
+        synced = false;
+        dataRef.set({ data: JSON.stringify(rest), updatedAt: Date.now(), by: CLIENT })
+            .then(() => { synced = true; status(T('সংযুক্ত — ডেটা সিঙ্ক হয়েছে', 'Connected — data synced'), '#10b981'); })
+            .catch(e => status(authError(e), '#e11d48'));
+    }
+    function startData() {
+        dataRef = fs.collection('mfa').doc('main');
+        unsubData = dataRef.onSnapshot(snap => {
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            if (!snap.exists) { if (currentUser && currentUser.role === 'admin') push(); return; }
+            const d = snap.data();
+            if (d.by === CLIENT) { synced = true; return; }
+            applyRemote(d);
+            status(T('সংযুক্ত — নতুন ডেটা এসেছে', 'Connected — new data received'), '#10b981');
+        }, err => status(authError(err), '#e11d48'));
+    }
+    function startUsers() {
+        unsubUsers = fs.collection('users').onSnapshot(snap => {
+            cloudUsers = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            db.users = cloudUsers;
+            updatePendingBadge();
+            if (currentUser && currentUser.role === 'admin') renderUsersTable();
+        }, err => console.error(err));
+    }
+    function stopListeners() {
+        [unsubProfile, unsubData, unsubUsers].forEach(u => { try { u && u(); } catch (e) { } });
+        unsubProfile = unsubData = unsubUsers = null; dataRef = null; cloudUsers = []; db.users = [];
+    }
+
+    // ---- auth ----
+    function onAuth(user) {
+        stopListeners();
+        if (!user) { if (!$('app-shell').classList.contains('hidden')) lockUI(); return; }
+        if (signupBusy) return;
+        unsubProfile = fs.collection('users').doc(user.uid).onSnapshot(snap => {
+            if (!snap.exists) {
+                if (user.email === emailOf(OWNER_USERNAME)) {
+                    // owner account created in Firebase Console: create its admin profile on first login
+                    fs.collection('users').doc(user.uid).set({ name: 'Main Admin', username: OWNER_USERNAME, role: 'admin', status: 'approved', createdAt: Date.now() })
+                        .catch(err => { showToast(authError(err), 'error'); auth.signOut(); });
+                    return;
+                }
+                showToast(T('অ্যাকাউন্টের প্রোফাইল পাওয়া যায়নি। আবার নতুন অ্যাকাউন্ট খুলুন।', 'Profile not found. Please sign up again.'), 'error');
+                auth.signOut(); return;
+            }
+            const p = snap.data();
+            if (p.status !== 'approved') {
+                showToast(p.status === 'pending'
+                    ? T('আপনার অ্যাকাউন্ট এখনো Main Admin অনুমোদন করেননি।', 'Your account is pending Main Admin approval.')
+                    : T('আপনার অ্যাকাউন্টে প্রবেশ বন্ধ করা হয়েছে।', 'Your account has been blocked.'), 'error');
+                auth.signOut(); return;
+            }
+            const wasIn = currentUser && currentUser.id === user.uid;
+            currentUser = { id: user.uid, name: p.name, username: p.username, role: p.role, status: p.status };
+            if (!wasIn) {
+                startData();
+                if (p.role === 'admin') startUsers();
+                showAppShell();
+                showToast(T('স্বাগতম, ' + p.name + '!', 'Welcome, ' + p.name + '!'), 'success');
+                status(T('সংযুক্ত', 'Connected'), '#10b981');
+            }
+        }, err => { showToast(authError(err), 'error'); });
+    }
+
+    async function login(e) {
+        e.preventDefault();
+        if (!auth) { showToast(T('আগে ☁ বোতাম থেকে Firebase সেটআপ করুন।', 'Set up Firebase using the ☁ button first.'), 'error'); return; }
+        const u = $('login-username').value || '', p = $('login-password').value || '';
+        if (!validUser(u)) { showToast(T('ভুল ইউজারনেম বা পাসওয়ার্ড!', 'Invalid username or password!'), 'error'); return; }
+        try { await auth.signInWithEmailAndPassword(emailOf(u), p); $('login-password').value = ''; }
+        catch (err) { showToast(authError(err), 'error'); }
+    }
+
+    async function signup(e) {
+        e.preventDefault();
+        if (!auth) { showToast(T('আগে ☁ বোতাম থেকে Firebase সেটআপ করুন।', 'Set up Firebase using the ☁ button first.'), 'error'); return; }
+        const name = ($('signup-name').value || '').trim().slice(0, 60);
+        const username = ($('signup-username').value || '').trim().toLowerCase();
+        const password = $('signup-password').value || '';
+        let role = $('signup-role').value;
+        if (!name || !validUser(username)) { showToast(T('নাম দিন; ইউজারনেমে ৩–৩০টি ইংরেজি অক্ষর/সংখ্যা (a-z, 0-9, . _ -) ব্যবহার করুন।', 'Enter a name; username must be 3–30 chars of a-z, 0-9, . _ -'), 'error'); return; }
+        if (password.length < 6) { showToast(T('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', 'Password must be at least 6 characters.'), 'error'); return; }
+        const isOwner = username === OWNER_USERNAME;
+        const status0 = isOwner ? 'approved' : 'pending';
+        if (isOwner) role = 'admin';
+        signupBusy = true;
+        try {
+            const cred = await auth.createUserWithEmailAndPassword(emailOf(username), password);
+            await fs.collection('users').doc(cred.user.uid).set({ name, username, role, status: status0, createdAt: Date.now() });
+            $('signup-form').reset();
+            signupBusy = false;
+            if (isOwner) { onAuth(auth.currentUser); }
+            else {
+                await auth.signOut(); setAuthMode('login');
+                showToast(T('অ্যাকাউন্ট রিকোয়েস্ট পাঠানো হয়েছে। অ্যাডমিন অনুমোদন করলে লগইন করতে পারবেন।', 'Account request submitted. Awaiting Admin approval.'), 'success');
+            }
+        } catch (err) {
+            signupBusy = false;
+            showToast(authError(err), 'error');
+            try { if (auth.currentUser) await auth.signOut(); } catch (x) { }
+        } finally { signupBusy = false; }
+    }
+
+    async function logout() {
+        stopCameraScanner();
+        if (synced) { try { localStorage.removeItem(STORAGE_KEY); } catch (e) { } }
+        try { await auth.signOut(); } catch (e) { }
+        lockUI();
+    }
+
+    async function setStatus(id, st) {
+        if (!currentUser || currentUser.role !== 'admin') return;
+        const t = db.users.find(u => u.id === id);
+        if (!t || t.role === 'admin') return;
+        if (st === 'approved') {
+            if (t.role === 'manager' && db.users.filter(u => u.role === 'manager' && u.status === 'approved' && u.id !== id).length >= 1) { showToast(T('ইতিমধ্যে ১ জন ম্যানেজার অনুমোদিত আছেন।', '1 Manager is already approved.'), 'error'); return; }
+            if (t.role === 'staff' && db.users.filter(u => u.role === 'staff' && u.status === 'approved' && u.id !== id).length >= 9) { showToast(T('ইতিমধ্যে ৯ জন কর্মচারী অনুমোদিত আছেন।', '9 Staff accounts are already approved.'), 'error'); return; }
+        }
+        try {
+            await fs.collection('users').doc(id).update({ status: st });
+            showToast(st === 'approved' ? T(t.name + ' অনুমোদিত হয়েছেন।', t.name + ' approved.') : T(t.name + ' ব্লক করা হয়েছে।', t.name + ' blocked.'), st === 'approved' ? 'success' : 'info');
+        } catch (err) { showToast(authError(err), 'error'); }
+    }
+
+    // ---- start ----
+    async function start(cfg) {
+        status(T('সংযোগ হচ্ছে…', 'Connecting…'), '#f59e0b');
+        banner(T('সংযোগ হচ্ছে…', 'Connecting…'), 'warn');
+        try {
+            await loadScript(BASE + 'firebase-app-compat.js');
+            await loadScript(BASE + 'firebase-auth-compat.js');
+            await loadScript(BASE + 'firebase-firestore-compat.js');
+            firebase.initializeApp(cfg);
+            auth = firebase.auth(); fs = firebase.firestore();
+            try { await fs.enablePersistence({ synchronizeTabs: true }); } catch (e) { /* optional */ }
+            status(T('সংযুক্ত', 'Connected'), '#10b981');
+            banner('', 'ok');
+            auth.onAuthStateChanged(onAuth);
+        } catch (e) {
+            status(T('সংযোগ ব্যর্থ — ইন্টারনেট/কনফিগ দেখুন', 'Connection failed — check internet/config'), '#e11d48');
+            banner(T('সংযোগ ব্যর্থ। ইন্টারনেট ও ☁ কনফিগ দেখুন।', 'Connection failed. Check internet and ☁ config.'), 'warn');
+        }
+    }
+
+    // override legacy local-only auth with secure cloud auth
+    handleLogin = login;
+    handleSignup = signup;
+    lockApp = logout;
+    approveUser = id => setStatus(id, 'approved');
+    blockUser = id => setStatus(id, 'blocked');
+    saveDB = function () {
+        persistLocal();
+        if (dataRef && currentUser && !applying) { synced = false; clearTimeout(pushTimer); pushTimer = setTimeout(push, 400); }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // setup link: https://site/#cfg=BASE64
+        try {
+            if (location.hash.startsWith('#cfg=')) {
+                const cfg = JSON.parse(atob(decodeURIComponent(location.hash.slice(5))));
+                if (cfg && cfg.projectId && cfg.apiKey) localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+                history.replaceState(null, '', location.pathname + location.search);
+            }
+        } catch (e) { }
+        const cfg = getCfg();
+        if (cfg && cfg.projectId) {
+            $('sync-cfg').value = JSON.stringify(cfg, null, 2);
+            $('sync-share').classList.remove('hidden');
+            start(cfg);
+        } else {
+            status(T('সংযুক্ত নেই', 'Not connected'), '#94a3b8');
+            banner(T('প্রথমে নিচের বাম কোণের ☁ বোতাম থেকে Firebase সংযুক্ত করুন।', 'First connect Firebase using the ☁ button at bottom-left.'), 'warn');
+        }
+    });
+
+    return {
+        open() { $('sync-modal').classList.remove('hidden'); $('sync-modal').classList.add('flex'); },
+        close() { $('sync-modal').classList.add('hidden'); $('sync-modal').classList.remove('flex'); },
+        save() {
+            const cfg = parseCfg($('sync-cfg').value);
+            if (!cfg.apiKey || !cfg.projectId || !cfg.appId) { status('apiKey, projectId, appId লাগবে।', '#e11d48'); return; }
+            localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); location.reload();
+        },
+        disconnect() { localStorage.removeItem(CFG_KEY); location.reload(); },
+        copyLink() {
+            const cfg = getCfg(); if (!cfg) return;
+            const link = location.origin + location.pathname + '#cfg=' + encodeURIComponent(btoa(JSON.stringify(cfg)));
+            if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => showToast(T('লিংক কপি হয়েছে।', 'Link copied.'), 'success'), () => prompt('Copy:', link));
+            else prompt('Copy:', link);
+        }
+    };
+})();
+</script>
+
+</body>
+</html>
