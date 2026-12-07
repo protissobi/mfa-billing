@@ -94,8 +94,8 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="role">পদবী (Role)</label>
                     <select id="signup-role" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
-                        <option value="staff">Staff (কর্মচারী — সর্বোচ্চ ৯ জন)</option>
-                        <option value="manager">Manager (ম্যানেজার — সর্বোচ্চ ১ জন)</option>
+                        <option value="staff">Staff (কর্মচারী)</option>
+                        <option value="manager">Manager (ম্যানেজার — সর্বোচ্চ ১০ জন)</option>
                     </select>
                 </div>
                 <div>
@@ -201,7 +201,7 @@
                         <p class="text-xs font-semibold text-slate-500" data-i18n="customerDue">কাস্টমার বকেয়া</p>
                         <p id="stat-customer-due" class="text-2xl font-bold text-rose-600 mt-1">৳0.00</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                    <div id="card-stock-value" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                         <p class="text-xs font-semibold text-slate-500" data-i18n="stockValue">মোট স্টক ভ্যালু</p>
                         <p id="stat-stock-value" class="text-2xl font-bold text-indigo-700 mt-1">৳0.00</p>
                     </div>
@@ -240,12 +240,14 @@
                     <div class="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 no-print">
                         <div class="flex-1 flex items-center gap-2">
                             <span class="text-xs font-bold text-blue-900 whitespace-nowrap" data-i18n="scanBarcode">বারকোড স্ক্যান:</span>
-                            <input type="text" id="barcode-scan-input" onkeydown="handleBarcodeKeydown(event)" placeholder="স্ক্যান করুন বা বারকোড লিখে Enter চাপুন..." class="w-full px-3.5 py-2 rounded-xl border border-blue-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <input type="text" id="barcode-scan-input" oninput="onSaleCodeInput()" onkeydown="handleBarcodeKeydown(event)" placeholder="স্ক্যান করুন বা বারকোড লিখে Enter চাপুন..." class="w-full px-3.5 py-2 rounded-xl border border-blue-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                         <button type="button" onclick="toggleCameraScanner()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow transition">
                             <span data-i18n="cameraScan">ক্যামেরা স্ক্যান</span>
                         </button>
                     </div>
+
+                    <div id="scan-preview" class="hidden"></div>
 
                     <!-- Camera Scanner Container -->
                     <div id="camera-scanner-box" class="hidden mt-3 p-4 rounded-xl bg-slate-900 text-white no-print">
@@ -350,8 +352,27 @@
 
             <!-- 3. STOCK PURCHASE TAB -->
             <section id="section-purchase" class="tab-section hidden space-y-6">
+                <div id="stock-io-card" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 max-w-2xl no-print">
+                    <h2 class="text-base font-bold text-slate-900 mb-1">Excel দিয়ে স্টক ইমপোর্ট / এক্সপোর্ট</h2>
+                    <p class="text-xs text-slate-500 mb-3">ফাইলের কলাম: <b>Code, Name, Qty, BuyRate, SaleRate, Supplier</b> (.xlsx / .xls / .csv)। বিদ্যমান কোডে স্টক যোগ হয়, নতুন কোডে নতুন পণ্য তৈরি হয়। PDF থাকলে আগে Excel-এ রূপান্তর করুন।</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportStockExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">⬇ স্টক এক্সপোর্ট (Excel)</button>
+                        <button type="button" id="stock-template-btn" onclick="exportStockExcel(true)" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">নমুনা ফাইল</button>
+                        <label id="stock-import-label" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">⬆ Excel ইমপোর্ট (শুধু Admin)
+                            <input type="file" accept=".xlsx,.xls,.csv" onchange="importStockExcel(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
                 <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 max-w-2xl">
                     <h2 class="text-lg font-bold text-slate-900 mb-4" data-i18n="purchaseHeading">নতুন পণ্য যোগ / স্টক ক্রয়</h2>
+                    <div id="camera-scanner-box-pur" class="hidden mb-4 p-4 rounded-xl bg-slate-900 text-white">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-emerald-400">ক্যামেরা চালু — বারকোড ধরুন</span>
+                            <button type="button" onclick="stopPurchaseScanner()" class="text-xs px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 font-bold">বন্ধ করুন</button>
+                        </div>
+                        <video id="camera-video-pur" class="w-full max-h-56 rounded-lg bg-black object-cover" autoplay playsinline></video>
+                    </div>
+                    <div id="pur-hint" class="hidden mb-4"></div>
                     <form id="purchase-form" onsubmit="handleStockPurchase(event)" class="space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -360,7 +381,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="barcodeSku">বারকোড / SKU</label>
-                                <input type="text" id="pur-barcode" placeholder="স্ক্যান করুন বা কোড লিখুন" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <div class="flex gap-2"><input type="text" id="pur-barcode" oninput="onPurchaseCodeInput()" onkeydown="onPurchaseCodeKey(event)" autocomplete="off" placeholder="স্ক্যান করুন বা কোড লিখুন" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none"><button type="button" onclick="togglePurchaseScanner()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap">📷 স্ক্যান</button></div>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -391,7 +412,8 @@
             <!-- 4. STOCK REPORT TAB -->
             <section id="section-stock" class="tab-section hidden space-y-6">
                 <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
-                    <h2 class="text-lg font-bold text-slate-900 mb-4" data-i18n="stockReportHeading">বর্তমান স্টক তালিকা</h2>
+                    <h2 class="text-lg font-bold text-slate-900 mb-3" data-i18n="stockReportHeading">বর্তমান স্টক তালিকা</h2>
+                    <input type="text" id="stock-search" oninput="renderStockTable()" placeholder="কোড বা নাম লিখে খুঁজুন..." class="w-full mb-4 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
@@ -1042,7 +1064,7 @@
             const select = document.getElementById('inv-product-select');
             const prevVal = select.value;
             select.innerHTML = `<option value="">-- ${currentLang === 'bn' ? 'পণ্য সিলেক্ট করুন' : 'Select Product'} --</option>` +
-                db.products.map(p => `<option value="${p.id}">${p.name} (${currentLang === 'bn' ? 'স্টক' : 'Stock'}: ${p.qty}) - ৳${p.saleRate}</option>`).join('');
+                db.products.map(p => `<option value="${p.id}">${esc(p.name)} (${currentLang === 'bn' ? 'স্টক' : 'Stock'}: ${p.qty}) - ৳${p.saleRate}</option>`).join('');
 
             if (prevVal && db.products.some(p => p.id === prevVal)) {
                 select.value = prevVal;
@@ -1357,12 +1379,12 @@
                 return;
             }
 
-            tbody.innerHTML = db.products.map(p => {
+            tbody.innerHTML = stockFiltered().map(p => {
                 const isLow = (Number(p.qty) || 0) < 10;
                 return `
                     <tr class="${isLow ? 'bg-rose-50/50' : ''}">
                         <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(p.name)}</td>
-                        <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${p.barcode || '-'}</td>
+                        <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${esc(p.barcode) || '-'}</td>
                         <td class="py-2.5 px-3 text-right buy-price-col ${showBuy ? '' : 'hidden'}">${formatMoney(p.buyRate)}</td>
                         <td class="py-2.5 px-3 text-right font-semibold text-blue-700">${formatMoney(p.saleRate)}</td>
                         <td class="py-2.5 px-3 text-right font-bold ${isLow ? 'text-rose-600' : 'text-emerald-700'}">${p.qty}</td>
@@ -1454,8 +1476,8 @@
             const approvedStaff = db.users.filter(u => u.role === 'staff' && u.status === 'approved').length;
             if (quotaEl) {
                 quotaEl.textContent = currentLang === 'bn'
-                    ? `ম্যানেজার: ${approvedManagers}/1 | কর্মচারী: ${approvedStaff}/9`
-                    : `Manager: ${approvedManagers}/1 | Staff: ${approvedStaff}/9`;
+                    ? `ম্যানেজার: ${approvedManagers}/10 | কর্মচারী: ${approvedStaff}`
+                    : `Manager: ${approvedManagers}/10 | Staff: ${approvedStaff}`;
             }
 
             tbody.innerHTML = db.users.map(u => {
@@ -1560,6 +1582,233 @@
             setAuthMode('login');
         });
     </script>
+<!-- ===== STOCK MODULE: auto-fill, scan, Excel import/export ===== -->
+<script>
+(function () {
+    const $ = id => document.getElementById(id);
+    const bn = () => currentLang === 'bn';
+    const T = (b, e) => bn() ? b : e;
+    const isAdminU = () => currentUser && currentUser.role === 'admin';
+    const canBuyU = () => currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager');
+    const findByCode = code => {
+        const c = (code || '').trim().toLowerCase();
+        return c ? db.products.find(p => (p.barcode || '').toLowerCase() === c) : null;
+    };
+
+    // ---------- role based screen parts ----------
+    function applyRoleUI() {
+        const buy = canBuyU(), adm = isAdminU();
+        const hide = (el, h) => el && el.classList.toggle('hidden', h);
+        hide(document.querySelector('.nav-tab[data-tab="purchase"]'), !buy);
+        hide($('card-stock-value'), !buy);
+        hide($('stock-io-card'), !buy);
+        hide($('stock-import-label'), !adm);
+        hide($('stock-template-btn'), !adm);
+    }
+    const _showApp = showAppShell;
+    showAppShell = function () { _showApp(); applyRoleUI(); };
+
+    // ---------- product dropdown in sale tab ----------
+    window.syncProductSelect = function () {
+        const sel = $('inv-product-select'); if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">-- ${T('পণ্য সিলেক্ট করুন', 'Select Product')} --</option>` +
+            db.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${T('স্টক', 'Stock')}: ${p.qty}) - ৳${p.saleRate}</option>`).join('');
+        if (prev && db.products.some(p => p.id === prev)) sel.value = prev;
+    };
+
+    // ---------- stock report search ----------
+    window.stockFiltered = function () {
+        const q = (($('stock-search') || {}).value || '').trim().toLowerCase();
+        if (!q) return db.products;
+        return db.products.filter(p => (p.name || '').toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q));
+    };
+
+    // ---------- SALE: type / scan code -> product details appear ----------
+    window.onSaleCodeInput = function () {
+        const code = ($('barcode-scan-input').value || '').trim();
+        const box = $('scan-preview'); if (!box) return;
+        const p = findByCode(code);
+        if (!code) { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden');
+        if (p) {
+            box.className = 'mt-2 text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 no-print';
+            box.textContent = p.name + '  •  ' + T('স্টক', 'Stock') + ': ' + p.qty + '  •  ৳' + p.saleRate + '  — ' + T('Enter চাপলে বিলে যুক্ত হবে', 'press Enter to add');
+            const sel = $('inv-product-select'); if (sel) { sel.value = p.id; onInvoiceProductSelect(); }
+        } else {
+            box.className = 'mt-2 text-xs font-semibold px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 no-print';
+            box.textContent = T('এই কোডে কোনো পণ্য নেই', 'No product with this code');
+        }
+    };
+    const _barKey = handleBarcodeKeydown;
+    handleBarcodeKeydown = function (e) {
+        _barKey(e);
+        if (e.key === 'Enter') { const b = $('scan-preview'); if (b) b.classList.add('hidden'); }
+    };
+
+    // ---------- PURCHASE: type / scan code -> existing product details fill in ----------
+    let lastAutoId = null;
+    function setHint(text, tone) {
+        const h = $('pur-hint'); if (!h) return;
+        h.className = 'text-xs font-semibold px-3 py-2 rounded-xl border ' +
+            (tone === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-blue-50 border-blue-200 text-blue-800');
+        h.textContent = text; h.classList.remove('hidden');
+    }
+    window.onPurchaseCodeInput = function () {
+        const code = ($('pur-barcode').value || '').trim();
+        if (!code) {
+            if (lastAutoId) clearAuto();
+            $('pur-hint').classList.add('hidden'); return;
+        }
+        const p = findByCode(code);
+        if (p) {
+            $('pur-name').value = p.name;
+            $('pur-buy-rate').value = p.buyRate;
+            $('pur-sale-rate').value = p.saleRate;
+            $('pur-supplier').value = p.supplier || '';
+            lastAutoId = p.id;
+            setHint(T('বিদ্যমান পণ্য — বর্তমান স্টক: ', 'Existing product — current stock: ') + p.qty + T('। পরিমাণ দিলে স্টক বাড়বে।', '. Quantity will be added.'), 'ok');
+        } else {
+            if (lastAutoId) clearAuto();
+            setHint(T('নতুন পণ্য — নাম ও দাম লিখুন।', 'New product — enter name and prices.'), 'new');
+        }
+    };
+    function clearAuto() {
+        ['pur-name', 'pur-buy-rate', 'pur-sale-rate', 'pur-supplier'].forEach(id => { $(id).value = ''; });
+        lastAutoId = null;
+    }
+    window.onPurchaseCodeKey = function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); onPurchaseCodeInput(); const q = $('pur-qty'); if (q) q.focus(); }
+    };
+    const _purchase = handleStockPurchase;
+    handleStockPurchase = function (e) {
+        _purchase(e);
+        if (!($('pur-name').value)) {          // form was reset => success
+            lastAutoId = null; $('pur-hint').classList.add('hidden');
+            syncProductSelect();
+            showToast(T('স্টক আপডেট হয়েছে — পণ্যটি এখন বিক্রয় তালিকায় আছে।', 'Stock updated — product is now available in sales.'), 'success');
+        }
+    };
+
+    // ---------- PURCHASE: camera barcode scan ----------
+    let pStream = null, pTimer = null;
+    function stopPur() {
+        if (pTimer) { clearInterval(pTimer); pTimer = null; }
+        if (pStream) { pStream.getTracks().forEach(t => t.stop()); pStream = null; }
+        const b = $('camera-scanner-box-pur'); if (b) b.classList.add('hidden');
+    }
+    window.stopPurchaseScanner = stopPur;
+    window.togglePurchaseScanner = async function () {
+        const box = $('camera-scanner-box-pur');
+        if (!box.classList.contains('hidden')) { stopPur(); return; }
+        stopCameraScanner();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast(T('এই ডিভাইসে ক্যামেরা সাপোর্ট নেই।', 'Camera not supported.'), 'error'); return; }
+        if (!('BarcodeDetector' in window)) { showToast(T('এই ব্রাউজারে ক্যামেরা স্ক্যান চলে না। Chrome ব্যবহার করুন বা কোড টাইপ করুন।', 'Camera scan not supported here. Use Chrome or type the code.'), 'error'); return; }
+        try {
+            pStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            const video = $('camera-video-pur'); video.srcObject = pStream; box.classList.remove('hidden');
+            const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code'] });
+            pTimer = setInterval(async () => {
+                if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+                try {
+                    const r = await det.detect(video);
+                    if (r && r.length && r[0].rawValue) {
+                        $('pur-barcode').value = r[0].rawValue;
+                        stopPur(); onPurchaseCodeInput();
+                        const q = $('pur-qty'); if (q) q.focus();
+                    }
+                } catch (_) { }
+            }, 500);
+        } catch (err) { showToast(T('ক্যামেরা অনুমতি পাওয়া যায়নি।', 'Camera permission denied.'), 'error'); }
+    };
+    const _stopCam = stopCameraScanner;
+    stopCameraScanner = function () { _stopCam(); stopPur(); };
+
+    // ---------- Excel import / export ----------
+    function loadXLSX() {
+        if (window.XLSX) return Promise.resolve();
+        return new Promise((res, rej) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+            s.onload = res; s.onerror = () => rej(new Error('xlsx')); document.head.appendChild(s);
+        });
+    }
+    const bnDigits = s => String(s).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+    const num = v => { const n = parseFloat(bnDigits(v).replace(/[,৳\s]/g, '')); return isNaN(n) ? 0 : n; };
+    const norm = s => String(s).toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+    const COLS = {
+        code: ['code', 'productcode', 'purchasecode', 'barcode', 'sku', 'পণ্যকোড', 'কোড', 'বারকোড'],
+        name: ['name', 'productname', 'product', 'item', 'পণ্যেরনাম', 'নাম', 'পণ্য'],
+        qty: ['qty', 'quantity', 'stock', 'পরিমাণ'],
+        buy: ['buyrate', 'buyprice', 'cost', 'purchaseprice', 'কেনাদাম', 'ক্রয়মূল্য'],
+        sale: ['salerate', 'saleprice', 'sellprice', 'price', 'mrp', 'বিক্রয়দাম', 'বিক্রয়মূল্য'],
+        supplier: ['supplier', 'vendor', 'সাপ্লায়ার', 'সরবরাহকারী']
+    };
+    function pick(row, key) {
+        for (const h of Object.keys(row)) if (COLS[key].includes(norm(h))) return row[h];
+        return '';
+    }
+
+    window.exportStockExcel = async function (template) {
+        if (!canBuyU()) { showToast(T('অনুমতি নেই।', 'Not allowed.'), 'error'); return; }
+        if (template === true && !isAdminU()) return;
+        try {
+            await loadXLSX();
+            let rows = template === true
+                ? [{ Code: '8901001', Name: 'Basmati Rice 5kg', Qty: 10, BuyRate: 420, SaleRate: 480, Supplier: 'Bengal Agro' }]
+                : db.products.map(p => ({ Code: p.barcode || '', Name: p.name, Qty: p.qty, BuyRate: p.buyRate, SaleRate: p.saleRate, Supplier: p.supplier || '' }));
+            if (!rows.length) rows = [{ Code: '', Name: '', Qty: '', BuyRate: '', SaleRate: '', Supplier: '' }];
+            const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Stock');
+            XLSX.writeFile(wb, (template === true ? 'MFA_Stock_Template' : 'MFA_Stock_' + new Date().toISOString().slice(0, 10)) + '.xlsx');
+        } catch (e) { showToast(T('Excel লাইব্রেরি লোড হয়নি — ইন্টারনেট দেখুন।', 'Could not load Excel library — check internet.'), 'error'); }
+    };
+
+    window.importStockExcel = async function (ev) {
+        const input = ev.target, f = input.files && input.files[0];
+        if (!f) return;
+        if (!isAdminU()) { showToast(T('শুধুমাত্র Main Admin ইমপোর্ট করতে পারেন।', 'Only Main Admin can import stock.'), 'error'); input.value = ''; return; }
+        try {
+            await loadXLSX();
+            const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+            const sim = db.products.map(p => Object.assign({}, p));
+            let added = 0, updated = 0; const errors = [];
+            rows.forEach((r, i) => {
+                const code = String(pick(r, 'code')).trim(), name = String(pick(r, 'name')).trim();
+                if (!code && !name) return;
+                const qty = num(pick(r, 'qty')), buy = num(pick(r, 'buy')), sale = num(pick(r, 'sale')), sup = String(pick(r, 'supplier')).trim();
+                if (qty <= 0) { errors.push(i + 2); return; }
+                const ex = sim.find(p => (code && p.barcode && p.barcode.toLowerCase() === code.toLowerCase()) || (name && p.name.toLowerCase() === name.toLowerCase()));
+                if (ex) {
+                    ex.qty = (Number(ex.qty) || 0) + qty;
+                    if (buy > 0) ex.buyRate = buy;
+                    if (sale > 0) ex.saleRate = sale;
+                    if (code && !ex.barcode) ex.barcode = code;
+                    if (sup) ex.supplier = sup;
+                    updated++;
+                } else if (name) {
+                    sim.push({ id: 'p-' + Date.now() + '-' + i, name, barcode: code, buyRate: buy, saleRate: sale, qty, supplier: sup });
+                    added++;
+                } else { errors.push(i + 2); }
+            });
+            input.value = '';
+            if (!added && !updated) { showToast(T('ফাইলে কোনো সঠিক সারি পাওয়া যায়নি। কলাম: Code, Name, Qty, BuyRate, SaleRate, Supplier', 'No valid rows found. Columns: Code, Name, Qty, BuyRate, SaleRate, Supplier'), 'error'); return; }
+            const msg = T(`নতুন পণ্য: ${added} | স্টক বাড়বে (বিদ্যমান): ${updated}` + (errors.length ? ` | বাদ পড়া সারি: ${errors.slice(0, 10).join(', ')}` : ''),
+                `New: ${added} | Existing updated: ${updated}` + (errors.length ? ` | Skipped rows: ${errors.slice(0, 10).join(', ')}` : ''));
+            askConfirm(T('স্টক ইমপোর্ট নিশ্চিত করুন', 'Confirm stock import'), msg, () => {
+                const size = JSON.stringify(Object.assign({}, db, { users: undefined, products: sim })).length;
+                if (size > 900000) { showToast(T('ডেটা অনেক বড় হয়ে যাবে — ইমপোর্ট বাতিল।', 'Data would be too large — import cancelled.'), 'error'); return; }
+                db.products = sim; saveDB(); renderCurrentView();
+                showToast(T('স্টক ইমপোর্ট সম্পন্ন!', 'Stock import complete!'), 'success');
+            });
+        } catch (e) {
+            input.value = '';
+            showToast(T('ফাইল পড়া যায়নি (.xlsx / .xls / .csv দিন) অথবা ইন্টারনেট নেই।', 'Could not read file (.xlsx/.xls/.csv) or no internet.'), 'error');
+        }
+    };
+})();
+</script>
 <!-- ===== SECURE CLOUD MODULE (Firebase Auth + Firestore) ===== -->
 <button id="sync-fab" type="button" onclick="MFACloud.open()" class="no-print fixed bottom-4 left-4 z-[9000] w-11 h-11 rounded-full bg-slate-900 text-white shadow-xl text-lg flex items-center justify-center border border-slate-600" title="Cloud setup">☁<span id="sync-dot" class="absolute top-0 right-0 w-3 h-3 rounded-full bg-slate-400 border-2 border-white"></span></button>
 <div id="sync-modal" class="fixed inset-0 z-[10001] hidden bg-slate-900/70 items-center justify-center p-4 no-print">
@@ -1655,6 +1904,7 @@ const MFACloud = (function () {
         try {
             if (!currentUser) return;
             renderDashboard(); renderStockTable(); renderLedgerTable(); renderHistoryTable();
+            try { syncProductSelect(); } catch (e) { }
             updatePendingBadge();
             if (currentUser.role === 'admin') renderUsersTable();
         } catch (e) { console.error(e); }
@@ -1788,8 +2038,7 @@ const MFACloud = (function () {
         const t = db.users.find(u => u.id === id);
         if (!t || t.role === 'admin') return;
         if (st === 'approved') {
-            if (t.role === 'manager' && db.users.filter(u => u.role === 'manager' && u.status === 'approved' && u.id !== id).length >= 1) { showToast(T('ইতিমধ্যে ১ জন ম্যানেজার অনুমোদিত আছেন।', '1 Manager is already approved.'), 'error'); return; }
-            if (t.role === 'staff' && db.users.filter(u => u.role === 'staff' && u.status === 'approved' && u.id !== id).length >= 9) { showToast(T('ইতিমধ্যে ৯ জন কর্মচারী অনুমোদিত আছেন।', '9 Staff accounts are already approved.'), 'error'); return; }
+            if (t.role === 'manager' && db.users.filter(u => u.role === 'manager' && u.status === 'approved' && u.id !== id).length >= 10) { showToast(T('ইতিমধ্যে ১০ জন ম্যানেজার অনুমোদিত আছেন।', '10 Managers are already approved.'), 'error'); return; }
         }
         try {
             await fs.collection('users').doc(id).update({ status: st });
