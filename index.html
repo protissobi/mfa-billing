@@ -49,6 +49,7 @@
             <h3 class="text-lg font-bold text-slate-900 mb-1" data-i18n="resetModalTitle">রিসেট নিশ্চিত করুন</h3>
             <p class="text-xs text-slate-600 mb-3" data-i18n="resetPwdHint">রিসেট করতে অ্যাডমিন পাসওয়ার্ড দিন।</p>
             <p id="reset-account" class="text-[11px] font-semibold text-slate-500 mb-2"></p>
+            <p id="reset-need-login" class="hidden text-[11px] font-semibold px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 mb-2"></p>
             <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="adminPassword">অ্যাডমিন পাসওয়ার্ড</label>
             <input type="password" id="reset-password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmReset();}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 outline-none">
             <p id="reset-error" class="hidden text-xs text-rose-600 mt-2"></p>
@@ -230,6 +231,8 @@
                         <p id="stat-stock-value" class="text-2xl font-bold text-indigo-700 mt-1">৳0.00</p>
                     </div>
                 </div>
+
+                <div id="ret-summary" class="hidden text-xs font-semibold px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 mb-4"></div>
 
                 <!-- Low Stock Alert Box -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
@@ -508,12 +511,37 @@
                                     <th class="py-2.5 px-3 text-right" data-i18n="grandTotal">মোট বিল</th>
                                     <th class="py-2.5 px-3 text-right" data-i18n="dueAmount">বকেয়া</th>
                                     <th class="py-2.5 px-3 text-right profit-col" data-i18n="profit">লাভ</th>
+                                    <th class="py-2.5 px-3 text-center" data-i18n="retCol">রিটার্ন</th>
                                 </tr>
                             </thead>
                             <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                         </table>
                     </div>
                 </div>
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h2 class="text-lg font-bold text-slate-900" data-i18n="returnsListHeading">রিটার্ন তালিকা</h2>
+                        <span id="returns-pending-chip" class="hidden px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold"></span>
+                    </div>
+                    <div id="expired-summary" class="mb-4"></div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-2.5 px-3" data-i18n="retDate">তারিখ</th>
+                                    <th class="py-2.5 px-3" data-i18n="retInv">রশিদ</th>
+                                    <th class="py-2.5 px-3" data-i18n="retCustomer">কাস্টমার</th>
+                                    <th class="py-2.5 px-3" data-i18n="retProduct">পণ্য</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="retQty">ফেরত</th>
+                                    <th class="py-2.5 px-3 text-center" data-i18n="retStatus">অবস্থা</th>
+                                    <th class="py-2.5 px-3 text-center" data-i18n="action">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="returns-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            
             </section>
 
             <!-- 6.5 MONTHLY & YEARLY REPORTS TAB -->
@@ -707,8 +735,9 @@
                 resetDesc: 'মোট বিক্রয় ও নিট লাভ শূন্য থেকে শুরু হবে। পুরোনো বিল, বিক্রয় হিস্ট্রি ও রিপোর্ট মুছে যাবে না।',
                 resetBtn: 'রিসেট করুন',
                 resetModalTitle: 'রিসেট নিশ্চিত করুন',
-                resetPwdHint: 'রিসেট করতে অ্যাডমিন পাসওয়ার্ড দিন।',
-                adminPassword: 'অ্যাডমিন পাসওয়ার্ড',
+                resetPwdHint: 'রিসেট করতে আপনার মেইন অ্যাডমিন (arif) অ্যাকাউন্টের লগইন পাসওয়ার্ড দিন।',
+                resetNeedLogin: 'প্রথমবার: একবার Lock করে আবার লগইন করুন — তখন আপনার লগইন পাসওয়ার্ড এখানে কাজ করবে (Firebase ছাড়াও)।',
+                adminPassword: 'মেইন অ্যাডমিনের লগইন পাসওয়ার্ড',
                 resetDone: 'মোট বিক্রয় ও নিট লাভ রিসেট হয়েছে।',
                 resetWrongPwd: 'পাসওয়ার্ড ভুল! কিছুই রিসেট হয়নি।',
                 resetNoAdmin: 'শুধুমাত্র Main Admin রিসেট করতে পারেন।',
@@ -723,6 +752,16 @@
                 resetNoCloud: 'ক্লাউড সংযোগ নেই, তাই পাসওয়ার্ড যাচাই করা যাচ্ছে না। ☁ বোতাম থেকে Firebase সংযুক্ত করুন।',
                 resetNoSession: 'ক্লাউড সেশন পাওয়া যাচ্ছে না। একবার লক করে আবার লগইন করুন, তারপর রিসেট করুন।',
                 resetHelp: 'পাসওয়ার্ড ভুলে গেলে Firebase Console → Authentication → Users থেকে অ্যাকাউন্টের পাসওয়ার্ড রিসেট করুন।',
+                close: 'বন্ধ',
+                retCol: 'রিটার্ন',
+                returnsListHeading: 'রিটার্ন তালিকা',
+                retDate: 'তারিখ',
+                retInv: 'রশিদ',
+                retCustomer: 'কাস্টমার',
+                retProduct: 'পণ্য',
+                retQty: 'ফেরত',
+                retStatus: 'অবস্থা',
+                retReasonPh: 'কারণ (ঐচ্ছিক)',
                 syncTitle: '☁ ক্লাউড সেটআপ',
                 syncHelp: 'Firebase Console → Project settings → Your apps → Web app থেকে firebaseConfig কপি করে পেস্ট করুন:',
                 syncShare: 'কর্মচারীদের ব্রাউজারে সেটআপ এক ট্যাপে করতে এই লিংক পাঠান (এতে শুধু Firebase কনফিগ আছে, কোনো পাসওয়ার্ড নেই):',
@@ -846,8 +885,9 @@
                 resetDesc: 'Total Sales and Net Profit will start again from zero. Old invoices, sales history and reports are not deleted.',
                 resetBtn: 'Reset',
                 resetModalTitle: 'Confirm Reset',
-                resetPwdHint: 'Enter the admin password to reset.',
-                adminPassword: 'Admin password',
+                resetPwdHint: 'Enter the login password of your Main Admin (arif) account to reset.',
+                resetNeedLogin: 'First time: lock the app and log in once — after that your login password works here, even without Firebase.',
+                adminPassword: 'Main admin login password',
                 resetDone: 'Total Sales and Net Profit have been reset.',
                 resetWrongPwd: 'Wrong password! Nothing was reset.',
                 resetNoAdmin: 'Only the Main Admin can reset.',
@@ -862,6 +902,16 @@
                 resetNoCloud: 'No cloud connection, so the password cannot be checked. Connect Firebase from the ☁ button.',
                 resetNoSession: 'No cloud session found. Lock the app and log in again, then reset.',
                 resetHelp: 'If you forgot the password, reset it in Firebase Console → Authentication → Users.',
+                close: 'Close',
+                retCol: 'Return',
+                returnsListHeading: 'Return list',
+                retDate: 'Date',
+                retInv: 'Invoice',
+                retCustomer: 'Customer',
+                retProduct: 'Product',
+                retQty: 'Returned',
+                retStatus: 'Status',
+                retReasonPh: 'Reason (optional)',
                 syncTitle: '☁ Cloud Setup',
                 syncHelp: 'Copy firebaseConfig from Firebase Console → Project settings → Your apps → Web app and paste it here:',
                 syncShare: 'Send this link to staff so they can set up in one tap (it contains only the Firebase config, no password):',
@@ -892,6 +942,7 @@
                 ],
                 invoices: [],
                 customers: [],
+                returns: [],
                 users: [],
                 nextInvoiceNo: 1001,
                 resetAt: 0,
@@ -914,6 +965,7 @@
                     products: Array.isArray(parsed.products) ? parsed.products : [],
                     invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
                     customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+                    returns: Array.isArray(parsed.returns) ? parsed.returns : [],
                     users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : getDefaultDB().users,
                     nextInvoiceNo: typeof parsed.nextInvoiceNo === 'number' ? parsed.nextInvoiceNo : 1001,
                     resetAt: typeof parsed.resetAt === 'number' ? parsed.resetAt : 0,
@@ -1021,6 +1073,44 @@
         // 4. LANGUAGE SWITCHER
         // ==========================================
         const LANG_KEY = 'MFA_LANG';
+        const PWD_CACHE_KEY = 'MFA_PWD_CACHE';
+
+        // Local fingerprint of the password this admin logged in with, so the reset
+        // check still works when Firebase cannot be reached. Not used for login.
+        function pwdHash(str) {
+            const s = 'mfa|' + String(str || '');
+            let h = 5381;
+            for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+            return (h >>> 0).toString(36) + '.' + s.length;
+        }
+
+        function rememberPassword(username, pwd) {
+            if (!username || !pwd) return;
+            try {
+                localStorage.setItem(PWD_CACHE_KEY, JSON.stringify({
+                    u: String(username).toLowerCase(), h: pwdHash(pwd), at: Date.now()
+                }));
+            } catch (e) { }
+        }
+
+        function cachedPasswordMatchesAny(username) {
+            try {
+                const raw = localStorage.getItem(PWD_CACHE_KEY);
+                if (!raw) return false;
+                const c = JSON.parse(raw);
+                return !!(c && c.u && c.h && c.u === String(username || '').toLowerCase());
+            } catch (e) { return false; }
+        }
+
+        function cachedPasswordMatches(username, pwd) {
+            try {
+                const raw = localStorage.getItem(PWD_CACHE_KEY);
+                if (!raw) return false;
+                const c = JSON.parse(raw);
+                if (!c || !c.u || !c.h) return false;
+                return c.u === String(username || '').toLowerCase() && c.h === pwdHash(pwd);
+            } catch (e) { return false; }
+        }
         const MONTH_NAMES = {
             bn: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'],
             en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -1123,6 +1213,7 @@
             }
 
             currentUser = found;
+            rememberPassword(found.username, p);
             document.getElementById('login-password').value = '';
             showAppShell();
             showToast(currentLang === 'bn' ? `স্বাগতম, ${currentUser.name}!` : `Welcome, ${currentUser.name}!`, 'success');
@@ -1326,8 +1417,10 @@
 
         function renderDashboard() {
             const counted = countedInvoices();
-            const totalSales = counted.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0);
-            const totalProfit = counted.reduce((sum, inv) => sum + (Number(inv.profit) || 0), 0);
+            const totalSales = counted.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0)
+                - (typeof returnsRefundTotal === 'function' ? returnsRefundTotal() : 0);
+            const totalProfit = counted.reduce((sum, inv) => sum + (Number(inv.profit) || 0), 0)
+                + (typeof returnsProfitImpact === 'function' ? returnsProfitImpact() : 0);
             const customerDue = db.customers.reduce((sum, c) => sum + Math.max(0, Number(c.due) || 0), 0);
             const stockValue = db.products.reduce((sum, p) => sum + ((Number(p.buyRate) || 0) * (Number(p.qty) || 0)), 0);
 
@@ -1919,6 +2012,12 @@
             if (input) input.value = '';
             if (err) { err.textContent = ''; err.classList.add('hidden'); }
             if (acc) acc.textContent = tr('resetAccount') + ' ' + (currentUser.username || currentUser.name || '');
+            const hint = document.getElementById('reset-need-login');
+            if (hint) {
+                const known = cachedPasswordMatchesAny(currentUser.username);
+                hint.textContent = tr('resetNeedLogin');
+                hint.classList.toggle('hidden', known);
+            }
             if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1987,6 +2086,11 @@
             const local = db.users.find(u => u.role === 'admin' && u.passwordHash === pwd);
             if (local) return Promise.resolve({ ok: true, source: 'local' });
 
+            // 2) the password this admin actually logged in with (works offline)
+            if (currentUser && cachedPasswordMatches(currentUser.username, pwd)) {
+                return Promise.resolve({ ok: true, source: 'cache' });
+            }
+
             // 2) cloud account password (Firebase Auth)
             if (typeof MFACloud !== 'undefined' && MFACloud && typeof MFACloud.verifyPassword === 'function') {
                 return Promise.resolve(MFACloud.verifyPassword(pwd)).then(r => {
@@ -2048,6 +2152,7 @@
                         products: parsed.products,
                         invoices: parsed.invoices,
                         customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+                        returns: Array.isArray(parsed.returns) ? parsed.returns : [],
                         users: db.users,
                         nextInvoiceNo: typeof parsed.nextInvoiceNo === 'number' ? parsed.nextInvoiceNo : 1001,
                         resetAt: typeof parsed.resetAt === 'number' ? parsed.resetAt : 0,
@@ -2081,6 +2186,241 @@
         });
     </script>
 <!-- ===== STOCK MODULE: auto-fill, scan, Excel import/export ===== -->
+<!-- ===== RETURNS MODULE ===== -->
+<div id="ret-modal" class="fixed inset-0 z-[10002] hidden bg-slate-900/70 items-center justify-center p-3 no-print">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+    <h3 id="ret-title" class="text-lg font-bold text-slate-900"></h3>
+    <p id="ret-meta" class="text-xs text-slate-500 mt-0.5 mb-3"></p>
+    <div id="ret-mode" class="text-xs font-semibold px-3 py-2 rounded-xl mb-3"></div>
+    <div id="ret-rows" class="space-y-2"></div>
+    <input type="text" id="ret-reason" maxlength="80" data-i18n-ph="retReasonPh" placeholder="কারণ (ঐচ্ছিক)" class="w-full mt-3 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    <div id="ret-preview" class="mt-3 text-xs font-semibold px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700"></div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button type="button" onclick="closeReturn()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold"><span data-i18n="close">বন্ধ</span></button>
+      <button type="button" id="ret-submit" onclick="submitReturn()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">রিটার্ন নিশ্চিত করুন</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+    const $ = id => document.getElementById(id);
+    const T = (b, e) => currentLang === 'bn' ? b : e;
+    const HOUR = 3600000;
+    const canApprove = () => currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager');
+    const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+    const retList = () => (Array.isArray(db.returns) ? db.returns : (db.returns = []));
+    const invTs = inv => { const n = Number(String(inv.id || '').replace('inv-', '')); return isNaN(n) ? 0 : n; };
+    const doneRets = () => retList().filter(r => r.status === 'done');
+    let ctx = null;
+
+    window.returnsRefundTotal = () => doneRets().reduce((s, r) => s + (Number(r.refundTotal) || 0), 0);
+    window.returnsProfitImpact = () => doneRets().reduce((s, r) => s + (Number(r.profitImpact) || 0), 0);
+
+    // qty already returned (done + pending) for an invoice line, optionally ignoring one record
+    function returnedQty(invId, productId, ignoreId) {
+        let q = 0;
+        retList().forEach(r => {
+            if (r.invId !== invId || r.id === ignoreId || (r.status !== 'done' && r.status !== 'pending')) return;
+            (r.items || []).forEach(i => { if (i.productId === productId) q += Number(i.qty) || 0; });
+        });
+        return q;
+    }
+    const findCust = inv => db.customers.find(c => (c.name || '').toLowerCase() === (inv.customerName || '').toLowerCase());
+
+    // money maths for a set of returned lines
+    function calc(inv, lines, ignoreId) {
+        const sub = Number(inv.subtotal) || 0, disc = Number(inv.discount) || 0;
+        const items = []; let refund = 0, impact = 0;
+        lines.forEach(l => {
+            const it = (inv.items || []).find(x => x.productId === l.productId); if (!it) return;
+            const gross = (Number(it.rate) || 0) * l.qty;
+            const share = sub > 0 ? disc * ((Number(it.rate) || 0) * l.qty / sub) : 0;
+            const rev = gross - share;
+            refund += rev;
+            impact += l.expired ? -rev : -(rev - (Number(it.buyRate) || 0) * l.qty);
+            items.push({ productId: l.productId, name: it.name, qty: l.qty, rate: it.rate, buyRate: it.buyRate, expired: !!l.expired });
+        });
+        refund = r2(refund);
+        const prev = retList().filter(r => r.invId === inv.id && r.status === 'done' && r.id !== ignoreId);
+        const dueUsed = prev.reduce((s, r) => s + (Number(r.dueReduced) || 0), 0);
+        const cashUsed = prev.reduce((s, r) => s + (Number(r.cashRefund) || 0), 0);
+        const c = findCust(inv);
+        const dueAvail = Math.max(0, (Number(inv.due) || 0) - dueUsed);
+        const dueReduced = r2(Math.min(refund, dueAvail, c ? Math.max(0, Number(c.due) || 0) : 0));
+        const paidEff = Math.min(Number(inv.paid) || 0, Number(inv.grandTotal) || 0);
+        const cashRefund = r2(Math.max(0, Math.min(refund - dueReduced, paidEff - cashUsed)));
+        return { items, refundTotal: refund, dueReduced, cashRefund, profitImpact: r2(impact) };
+    }
+
+    function applyReturn(rec, by) {
+        const inv = db.invoices.find(i => i.id === rec.invId); if (!inv) return false;
+        const m = calc(inv, rec.items.map(i => ({ productId: i.productId, qty: i.qty, expired: i.expired })), rec.id);
+        m.items.forEach(i => {
+            const p = db.products.find(x => x.id === i.productId); if (!p) return;
+            if (i.expired) p.expiredQty = (Number(p.expiredQty) || 0) + i.qty;
+            else p.qty = (Number(p.qty) || 0) + i.qty;
+        });
+        const c = findCust(inv);
+        if (c && m.dueReduced > 0) c.due = Math.max(0, (Number(c.due) || 0) - m.dueReduced);
+        Object.assign(rec, { items: m.items, refundTotal: m.refundTotal, dueReduced: m.dueReduced, cashRefund: m.cashRefund, profitImpact: m.profitImpact, status: 'done', doneAt: Date.now(), doneBy: by });
+        return true;
+    }
+
+    // ----- modal -----
+    window.openReturn = function (invId) {
+        const inv = db.invoices.find(i => i.id === invId); if (!inv || !currentUser) return;
+        const rows = (inv.items || []).map(it => ({ it, rem: (Number(it.qty) || 0) - returnedQty(inv.id, it.productId) })).filter(r => r.rem > 0);
+        if (!rows.length) { showToast(T('এই বিলের সব পণ্য ইতিমধ্যে ফেরত/আবেদনে আছে।', 'All items of this bill are already returned/requested.'), 'info'); return; }
+        const ts = invTs(inv), age = Date.now() - ts, within = ts > 0 && age <= HOUR;
+        const direct = within || canApprove();
+        ctx = { inv, rows, direct };
+        $('ret-title').textContent = T('পণ্য রিটার্ন — ', 'Return — ') + inv.invNo;
+        $('ret-meta').textContent = esc(inv.customerName) + ' • ' + inv.date + (ts ? ' ' + new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '') + ' • ' + T('পরিশোধ ', 'Paid ') + formatMoney(Math.min(inv.paid, inv.grandTotal)) + ' • ' + T('বকেয়া ', 'Due ') + formatMoney(inv.due);
+        $('ret-meta').textContent = $('ret-meta').textContent.replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g, m => ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }[m]));
+        const mode = $('ret-mode');
+        if (within) { mode.className = 'text-xs font-semibold px-3 py-2 rounded-xl mb-3 bg-emerald-50 border border-emerald-200 text-emerald-800'; mode.textContent = T('বিক্রির ১ ঘণ্টার মধ্যে — রিটার্ন সাথে সাথে কার্যকর হবে।', 'Within 1 hour of sale — return takes effect immediately.'); }
+        else if (direct) { mode.className = 'text-xs font-semibold px-3 py-2 rounded-xl mb-3 bg-blue-50 border border-blue-200 text-blue-800'; mode.textContent = T('১ ঘণ্টা পার হয়েছে — আপনি Admin/Manager, তাই সরাসরি রিটার্ন করা যাবে।', '1 hour passed — as Admin/Manager you can return directly.'); }
+        else { mode.className = 'text-xs font-semibold px-3 py-2 rounded-xl mb-3 bg-amber-50 border border-amber-200 text-amber-800'; mode.textContent = T('১ ঘণ্টা পার হয়েছে — আবেদন জমা হবে, Admin/Manager অনুমোদন দিলে রিটার্ন কার্যকর হবে।', '1 hour passed — a request will be sent; return applies after Admin/Manager approval.'); }
+        $('ret-submit').textContent = direct ? T('রিটার্ন নিশ্চিত করুন', 'Confirm return') : T('আবেদন জমা দিন', 'Submit request');
+        $('ret-reason').value = '';
+        $('ret-rows').innerHTML = rows.map((r, i) => `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm font-bold text-slate-800">${esc(r.it.name)}</div>
+                <div class="text-[11px] text-slate-500">${T('বিক্রি', 'Sold')} ${r.it.qty} • ${T('ফেরত যোগ্য', 'Returnable')} ${r.rem} • ৳${r.it.rate}</div>
+              </div>
+              <div class="flex items-center gap-3 mt-2">
+                <input type="number" id="ret-q-${i}" min="0" max="${r.rem}" value="0" oninput="updateReturnPreview()" class="w-20 px-2 py-1.5 rounded-lg border border-slate-300 text-sm text-right">
+                <label class="text-xs font-semibold text-rose-700 flex items-center gap-1.5"><input type="checkbox" id="ret-x-${i}" onchange="updateReturnPreview()"> ${T('মেয়াদোত্তীর্ণ / নষ্ট', 'Expired / damaged')}</label>
+              </div>
+            </div>`).join('');
+        updateReturnPreview();
+        $('ret-modal').classList.remove('hidden'); $('ret-modal').classList.add('flex');
+    };
+    window.closeReturn = function () { $('ret-modal').classList.add('hidden'); $('ret-modal').classList.remove('flex'); ctx = null; };
+    function readLines() {
+        const lines = [];
+        ctx.rows.forEach((r, i) => {
+            const q = Math.floor(Number($('ret-q-' + i).value) || 0);
+            if (q > 0) lines.push({ productId: r.it.productId, qty: Math.min(q, r.rem), over: q > r.rem, expired: $('ret-x-' + i).checked });
+        });
+        return lines;
+    }
+    window.updateReturnPreview = function () {
+        if (!ctx) return;
+        const lines = readLines();
+        const box = $('ret-preview');
+        if (!lines.length) { box.textContent = T('ফেরত দেওয়া পণ্যের পরিমাণ লিখুন।', 'Enter the quantity being returned.'); return; }
+        const m = calc(ctx.inv, lines);
+        const exp = lines.filter(l => l.expired).reduce((s, l) => s + l.qty, 0);
+        box.textContent = T('ফেরত মূল্য: ', 'Refund value: ') + formatMoney(m.refundTotal) +
+            (m.dueReduced > 0 ? ' • ' + T('বকেয়া থেকে বাদ: ', 'Deducted from due: ') + formatMoney(m.dueReduced) : '') +
+            ' • ' + T('ক্যাশ ফেরত: ', 'Cash refund: ') + formatMoney(m.cashRefund) +
+            (exp ? ' • ' + T('নষ্ট/মেয়াদোত্তীর্ণ ', 'Expired/damaged ') + exp + T(' পিস (স্টকে যোগ হবে না)', ' pcs (not added to stock)') : '');
+    };
+    window.submitReturn = function () {
+        if (!ctx) return;
+        const lines = readLines();
+        if (!lines.length) { showToast(T('অন্তত একটি পণ্যের পরিমাণ দিন।', 'Enter quantity for at least one item.'), 'error'); return; }
+        if (lines.some(l => l.over)) { showToast(T('ফেরতযোগ্য পরিমাণের বেশি দেওয়া যাবে না।', 'Cannot exceed returnable quantity.'), 'error'); return; }
+        const m = calc(ctx.inv, lines);
+        const rec = {
+            id: 'ret-' + Date.now(), invId: ctx.inv.id, invNo: ctx.inv.invNo, customerName: ctx.inv.customerName,
+            date: new Date().toLocaleDateString('en-GB'), ts: Date.now(), reason: ($('ret-reason').value || '').trim().slice(0, 80),
+            items: m.items, refundTotal: m.refundTotal, dueReduced: m.dueReduced, cashRefund: m.cashRefund, profitImpact: m.profitImpact,
+            by: currentUser.name, byRole: currentUser.role, status: 'pending'
+        };
+        retList().unshift(rec);
+        if (ctx.direct) { applyReturn(rec, currentUser.name); showToast(T('রিটার্ন সম্পন্ন — ক্যাশ ফেরত ', 'Return done — cash refund ') + formatMoney(rec.cashRefund), 'success'); }
+        else showToast(T('রিটার্নের আবেদন জমা হয়েছে। Admin/Manager অনুমোদন দিলে কার্যকর হবে।', 'Return request submitted. Awaiting Admin/Manager approval.'), 'success');
+        saveDB(); closeReturn(); renderCurrentView();
+    };
+    window.approveReturn = function (id) {
+        if (!canApprove()) { showToast(T('অনুমোদনের অনুমতি নেই।', 'Not allowed.'), 'error'); return; }
+        const rec = retList().find(r => r.id === id && r.status === 'pending'); if (!rec) return;
+        const inv = db.invoices.find(i => i.id === rec.invId); if (!inv) return;
+        const bad = rec.items.some(i => { const it = (inv.items || []).find(x => x.productId === i.productId); return !it || i.qty > (Number(it.qty) || 0) - returnedQty(inv.id, i.productId, rec.id); });
+        if (bad) { rec.status = 'rejected'; rec.doneBy = 'system'; rec.doneAt = Date.now(); saveDB(); renderCurrentView(); showToast(T('পরিমাণ মিলছে না — আবেদন বাতিল হয়েছে।', 'Quantities no longer valid — request cancelled.'), 'error'); return; }
+        applyReturn(rec, currentUser.name); saveDB(); renderCurrentView();
+        showToast(T('রিটার্ন অনুমোদিত — ক্যাশ ফেরত ', 'Return approved — cash refund ') + formatMoney(rec.cashRefund), 'success');
+    };
+    window.rejectReturn = function (id) {
+        if (!canApprove()) return;
+        const rec = retList().find(r => r.id === id && r.status === 'pending'); if (!rec) return;
+        rec.status = 'rejected'; rec.doneBy = currentUser.name; rec.doneAt = Date.now();
+        saveDB(); renderCurrentView(); showToast(T('আবেদন বাতিল করা হয়েছে।', 'Request rejected.'), 'info');
+    };
+
+    // ----- history table with return buttons -----
+    function renderReturnsTable() {
+        const body = $('returns-table-body'); if (!body) return;
+        const list = retList(), pend = list.filter(r => r.status === 'pending').length;
+        const ph = $('returns-pending-chip');
+        if (ph) { ph.textContent = pend ? T('অপেক্ষমান আবেদন: ', 'Pending requests: ') + pend : ''; ph.classList.toggle('hidden', !pend); }
+        const exp = db.products.filter(p => (Number(p.expiredQty) || 0) > 0);
+        const ec = $('expired-summary');
+        if (ec) ec.innerHTML = exp.length ? `<div class="text-xs font-bold text-slate-600 mb-1.5">${T('মেয়াদোত্তীর্ণ / নষ্ট পণ্য (স্টকের বাইরে)', 'Expired / damaged (out of stock)')}</div><div class="flex flex-wrap gap-2">` +
+            exp.map(p => `<span class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">${esc(p.name)}: ${p.expiredQty}${canApprove() ? ' • ৳' + Math.round((Number(p.buyRate) || 0) * p.expiredQty) : ''}</span>`).join('') + '</div>' : '';
+        if (!list.length) { body.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400 text-xs">${T('এখনো কোনো রিটার্ন নেই', 'No returns yet')}</td></tr>`; return; }
+        const badge = s => s === 'done' ? ['bg-emerald-100 text-emerald-800', T('সম্পন্ন', 'Done')] : s === 'pending' ? ['bg-amber-100 text-amber-800', T('অপেক্ষমান', 'Pending')] : ['bg-rose-100 text-rose-800', T('বাতিল', 'Rejected')];
+        body.innerHTML = list.slice(0, 100).map(r => {
+            const b = badge(r.status);
+            const act = (r.status === 'pending' && canApprove())
+                ? `<div class="inline-flex gap-1.5"><button type="button" onclick="approveReturn('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">${T('অনুমোদন', 'Approve')}</button><button type="button" onclick="rejectReturn('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">${T('বাতিল', 'Reject')}</button></div>` : '';
+            return `<tr>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${esc(r.date)}</td>
+              <td class="py-2.5 px-3 font-mono text-xs font-bold text-blue-700">${esc(r.invNo)}</td>
+              <td class="py-2.5 px-3 text-xs">${esc(r.customerName)}</td>
+              <td class="py-2.5 px-3 text-xs">${(r.items || []).map(i => esc(i.name) + ' ×' + i.qty + (i.expired ? ' (' + T('নষ্ট', 'expired') + ')' : '')).join(', ')}${r.reason ? '<div class="text-[11px] text-slate-400">' + esc(r.reason) + '</div>' : ''}</td>
+              <td class="py-2.5 px-3 text-right text-xs font-bold">${formatMoney(r.refundTotal)}<div class="text-[11px] font-semibold text-emerald-700">${T('ক্যাশ ', 'Cash ')}${formatMoney(r.cashRefund)}</div></td>
+              <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${b[0]}">${b[1]}</span><div class="text-[11px] text-slate-400 mt-0.5">${esc(r.by)}</div></td>
+              <td class="py-2.5 px-3 text-center">${act}</td></tr>`;
+        }).join('');
+    }
+
+    renderHistoryTable = function () {
+        const tbody = $('history-table-body');
+        const showProfit = currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager');
+        renderReturnsTable();
+        if (!db.invoices.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400 text-xs">${T('এখনো কোনো বিক্রয় হয়নি', 'No sales recorded yet')}</td></tr>`; return; }
+        const done = {};
+        retList().forEach(r => { if (r.status === 'done' || r.status === 'pending') (done[r.invId] = done[r.invId] || []).push(r); });
+        tbody.innerHTML = db.invoices.map(inv => {
+            const ts = invTs(inv), within = ts > 0 && (Date.now() - ts) <= HOUR;
+            const rs = done[inv.id] || [];
+            const returnedAll = (inv.items || []).every(it => (Number(it.qty) || 0) - returnedQty(inv.id, it.productId) <= 0);
+            const label = within || canApprove() ? T('↩ রিটার্ন', '↩ Return') : T('↩ আবেদন', '↩ Request');
+            const cls = within ? 'bg-emerald-600 hover:bg-emerald-700' : (canApprove() ? 'bg-blue-600 hover:bg-blue-700' : 'bg-amber-600 hover:bg-amber-700');
+            return `<tr>
+              <td class="py-2.5 px-3 font-mono text-xs font-bold text-blue-700">${esc(inv.invNo)}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${esc(inv.date)}</td>
+              <td class="py-2.5 px-3 font-medium text-slate-800">${esc(inv.customerName)}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${esc(inv.soldBy)}</td>
+              <td class="py-2.5 px-3 text-right font-bold">${formatMoney(inv.grandTotal)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold ${inv.due > 0 ? 'text-rose-600' : 'text-slate-500'}">${formatMoney(inv.due)}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-emerald-700 profit-col ${showProfit ? '' : 'hidden'}">${formatMoney(inv.profit)}</td>
+              <td class="py-2.5 px-3 text-center">${returnedAll ? `<span class="text-[11px] font-bold text-slate-400">${T('সম্পূর্ণ ফেরত', 'Fully returned')}</span>` : `<button type="button" onclick="openReturn('${inv.id}')" class="px-2.5 py-1 rounded-lg ${cls} text-white text-xs font-bold whitespace-nowrap">${label}</button>`}${rs.length && !returnedAll ? `<div class="text-[11px] text-slate-400 mt-0.5">${T('আংশিক ফেরত আছে', 'Partly returned')}</div>` : ''}</td>
+            </tr>`;
+        }).join('');
+    };
+
+    // ----- dashboard summary -----
+    const _rd = renderDashboard;
+    renderDashboard = function () {
+        _rd();
+        const el = $('ret-summary'); if (!el) return;
+        const d = doneRets(), pend = retList().filter(r => r.status === 'pending').length;
+        if (!d.length && !pend) { el.classList.add('hidden'); return; }
+        const exp = db.products.reduce((s, p) => s + (Number(p.expiredQty) || 0), 0);
+        el.classList.remove('hidden');
+        el.textContent = T('রিটার্ন: ', 'Returns: ') + formatMoney(window.returnsRefundTotal()) + T(' ফেরত', ' refunded') +
+            ' • ' + T('ক্যাশ ফেরত: ', 'Cash refunded: ') + formatMoney(d.reduce((s, r) => s + (Number(r.cashRefund) || 0), 0)) +
+            (exp ? ' • ' + T('মেয়াদোত্তীর্ণ/নষ্ট: ', 'Expired/damaged: ') + exp + T(' পিস', ' pcs') : '') +
+            (pend && canApprove() ? ' • ⚠ ' + T('অপেক্ষমান আবেদন: ', 'Pending requests: ') + pend : '');
+    };
+})();
+</script>
+
 <script>
 (function () {
     const $ = id => document.getElementById(id);
@@ -2490,7 +2830,11 @@ const MFACloud = (function () {
         if (!auth) { showToast(T('আগে ☁ বোতাম থেকে Firebase সেটআপ করুন।', 'Set up Firebase using the ☁ button first.'), 'error'); return; }
         const u = $('login-username').value || '', p = $('login-password').value || '';
         if (!validUser(u)) { showToast(T('ভুল ইউজারনেম বা পাসওয়ার্ড!', 'Invalid username or password!'), 'error'); return; }
-        try { await auth.signInWithEmailAndPassword(emailOf(u), p); $('login-password').value = ''; }
+        try {
+            await auth.signInWithEmailAndPassword(emailOf(u), p);
+            rememberPassword(u, p);
+            $('login-password').value = '';
+        }
         catch (err) { showToast(authError(err), 'error'); }
     }
 
