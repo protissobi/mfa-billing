@@ -2560,8 +2560,18 @@ const MFACloud = (function () {
         disconnect() { localStorage.removeItem(CFG_KEY); location.reload(); },
         verifyPassword(pwd) {
             if (!auth || !auth.currentUser || !pwd) return Promise.resolve(false);
-            const email = auth.currentUser.email;
+            const u = auth.currentUser;
+            const email = u.email;
             if (!email) return Promise.resolve(false);
+            // Re-authenticate the SAME session. signInWithEmailAndPassword would fire
+            // onAuthStateChanged, which stops the Firestore listeners and cuts cloud sync.
+            try {
+                const EP = firebase.auth.EmailAuthProvider;
+                if (EP && u.reauthenticateWithCredential) {
+                    const cred = EP.credential(email, pwd);
+                    return u.reauthenticateWithCredential(cred).then(() => true).catch(() => false);
+                }
+            } catch (e) { /* fall through to plain sign-in */ }
             return auth.signInWithEmailAndPassword(email, pwd).then(() => true).catch(() => false);
         },
         copyLink() {
