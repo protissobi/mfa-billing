@@ -48,9 +48,11 @@
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
             <h3 class="text-lg font-bold text-slate-900 mb-1" data-i18n="resetModalTitle">রিসেট নিশ্চিত করুন</h3>
             <p class="text-xs text-slate-600 mb-3" data-i18n="resetPwdHint">রিসেট করতে অ্যাডমিন পাসওয়ার্ড দিন।</p>
+            <p id="reset-account" class="text-[11px] font-semibold text-slate-500 mb-2"></p>
             <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="adminPassword">অ্যাডমিন পাসওয়ার্ড</label>
             <input type="password" id="reset-password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmReset();}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 outline-none">
             <p id="reset-error" class="hidden text-xs text-rose-600 mt-2"></p>
+            <p class="text-[10px] text-slate-400 mt-2" data-i18n="resetHelp">পাসওয়ার্ড ভুলে গেলে Firebase Console → Authentication → Users থেকে অ্যাকাউন্টের পাসওয়ার্ড রিসেট করুন।</p>
             <div class="flex justify-end gap-2 mt-4">
                 <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold">
                     <span data-i18n="confirmCancel">বাতিল</span>
@@ -714,6 +716,13 @@
                 resetSince: 'সর্বশেষ রিসেট:',
                 resetNever: 'এখনো কোনো রিসেট হয়নি।',
                 resetNote: 'ড্যাশবোর্ডের মোট বিক্রয় ও নিট লাভ সর্বশেষ রিসেট থেকে গণনা হচ্ছে। নিচের রিপোর্টে পুরোনো সব ডেটাও আছে।',
+                resetAccount: 'যাচাই হবে এই অ্যাকাউন্ট:',
+                resetChecking: 'যাচাই হচ্ছে…',
+                resetTooMany: 'অনেকবার ভুল পাসওয়ার্ড দেওয়া হয়েছে। Firebase সাময়িকভাবে ব্লক করেছে — ১৫–৩০ মিনিট পরে আবার চেষ্টা করুন।',
+                resetNetwork: 'ইন্টারনেট সংযোগ নেই বা Firebase-এ পৌঁছানো যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।',
+                resetNoCloud: 'ক্লাউড সংযোগ নেই, তাই পাসওয়ার্ড যাচাই করা যাচ্ছে না। ☁ বোতাম থেকে Firebase সংযুক্ত করুন।',
+                resetNoSession: 'ক্লাউড সেশন পাওয়া যাচ্ছে না। একবার লক করে আবার লগইন করুন, তারপর রিসেট করুন।',
+                resetHelp: 'পাসওয়ার্ড ভুলে গেলে Firebase Console → Authentication → Users থেকে অ্যাকাউন্টের পাসওয়ার্ড রিসেট করুন।',
                 syncTitle: '☁ ক্লাউড সেটআপ',
                 syncHelp: 'Firebase Console → Project settings → Your apps → Web app থেকে firebaseConfig কপি করে পেস্ট করুন:',
                 syncShare: 'কর্মচারীদের ব্রাউজারে সেটআপ এক ট্যাপে করতে এই লিংক পাঠান (এতে শুধু Firebase কনফিগ আছে, কোনো পাসওয়ার্ড নেই):',
@@ -846,6 +855,13 @@
                 resetSince: 'Last reset:',
                 resetNever: 'No reset yet.',
                 resetNote: 'Dashboard Total Sales and Net Profit count from the last reset. The reports below still include all older data.',
+                resetAccount: 'Account being checked:',
+                resetChecking: 'Checking…',
+                resetTooMany: 'Too many wrong passwords. Firebase has temporarily blocked sign-in — try again in 15–30 minutes.',
+                resetNetwork: 'No internet, or Firebase cannot be reached. Check your connection and try again.',
+                resetNoCloud: 'No cloud connection, so the password cannot be checked. Connect Firebase from the ☁ button.',
+                resetNoSession: 'No cloud session found. Lock the app and log in again, then reset.',
+                resetHelp: 'If you forgot the password, reset it in Firebase Console → Authentication → Users.',
                 syncTitle: '☁ Cloud Setup',
                 syncHelp: 'Copy firebaseConfig from Firebase Console → Project settings → Your apps → Web app and paste it here:',
                 syncShare: 'Send this link to staff so they can set up in one tap (it contains only the Firebase config, no password):',
@@ -1897,9 +1913,13 @@
             const modal = document.getElementById('reset-modal');
             const input = document.getElementById('reset-password');
             const err = document.getElementById('reset-error');
+            const acc = document.getElementById('reset-account');
+            const btn = document.getElementById('reset-confirm-btn');
             if (!modal) return;
             if (input) input.value = '';
             if (err) { err.textContent = ''; err.classList.add('hidden'); }
+            if (acc) acc.textContent = tr('resetAccount') + ' ' + (currentUser.username || currentUser.name || '');
+            if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             if (input) setTimeout(() => input.focus(), 50);
@@ -1927,9 +1947,29 @@
             };
             if (!pwd) { showErr(tr('resetPwdNeeded')); return; }
 
-            const check = verifyAdminPassword(pwd);
-            check.then(ok => {
-                if (!ok) { showErr(tr('resetWrongPwd')); return; }
+            const btn = document.getElementById('reset-confirm-btn');
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+            if (err) { err.textContent = tr('resetChecking'); err.classList.remove('hidden'); err.classList.remove('text-rose-600'); err.classList.add('text-slate-500'); }
+
+            const done = () => { if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); } };
+            const fail = (msg) => {
+                done();
+                if (err) { err.classList.remove('text-slate-500'); err.classList.add('text-rose-600'); }
+                showErr(msg);
+            };
+
+            verifyAdminPassword(pwd).then(res => {
+                const r = (res && typeof res === 'object') ? res : { ok: res === true, code: '' };
+                if (!r.ok) {
+                    const c = String(r.code || '');
+                    if (c === 'auth/too-many-requests') return fail(tr('resetTooMany'));
+                    if (c === 'auth/network-request-failed') return fail(tr('resetNetwork'));
+                    if (c === 'no-cloud') return fail(tr('resetNoCloud'));
+                    if (c === 'no-session' || c === 'no-email') return fail(tr('resetNoSession'));
+                    return fail(tr('resetWrongPwd'));
+                }
+                done();
+                if (err) { err.textContent = ''; err.classList.add('hidden'); }
                 db.resetAt = Date.now();
                 db.resetBy = currentUser.name;
                 saveDB();
@@ -1937,18 +1977,24 @@
                 renderCurrentView();
                 renderResetInfo();
                 showToast(tr('resetDone'), 'success');
-            }).catch(() => showErr(tr('resetWrongPwd')));
+            }).catch(() => fail(tr('resetWrongPwd')));
         }
 
         // Verifies the logged-in admin's own password.
         // Cloud accounts are checked against Firebase Auth; local accounts against the stored password.
         function verifyAdminPassword(pwd) {
+            // 1) local (no-cloud) admin password
             const local = db.users.find(u => u.role === 'admin' && u.passwordHash === pwd);
-            if (local) return Promise.resolve(true);
-            if (window.MFACloud && typeof MFACloud.verifyPassword === 'function') {
-                return MFACloud.verifyPassword(pwd);
+            if (local) return Promise.resolve({ ok: true, source: 'local' });
+
+            // 2) cloud account password (Firebase Auth)
+            if (typeof MFACloud !== 'undefined' && MFACloud && typeof MFACloud.verifyPassword === 'function') {
+                return Promise.resolve(MFACloud.verifyPassword(pwd)).then(r => {
+                    if (r && typeof r === 'object') return r;
+                    return { ok: r === true, code: r === true ? '' : 'auth/wrong-password' };
+                }).catch(() => ({ ok: false, code: 'unknown' }));
             }
-            return Promise.resolve(false);
+            return Promise.resolve({ ok: false, code: 'no-cloud' });
         }
 
         // ==========================================
@@ -2549,7 +2595,7 @@ const MFACloud = (function () {
         }
     });
 
-    return {
+    const API = {
         open() { $('sync-modal').classList.remove('hidden'); $('sync-modal').classList.add('flex'); },
         close() { $('sync-modal').classList.add('hidden'); $('sync-modal').classList.remove('flex'); },
         save() {
@@ -2559,20 +2605,26 @@ const MFACloud = (function () {
         },
         disconnect() { localStorage.removeItem(CFG_KEY); location.reload(); },
         verifyPassword(pwd) {
-            if (!auth || !auth.currentUser || !pwd) return Promise.resolve(false);
+            if (!pwd) return Promise.resolve({ ok: false, code: 'empty' });
+            if (!auth) return Promise.resolve({ ok: false, code: 'no-cloud' });
             const u = auth.currentUser;
+            if (!u) return Promise.resolve({ ok: false, code: 'no-session' });
             const email = u.email;
-            if (!email) return Promise.resolve(false);
+            if (!email) return Promise.resolve({ ok: false, code: 'no-email' });
+            const failed = err => ({ ok: false, code: (err && err.code) || 'unknown', message: (err && err.message) || '' });
             // Re-authenticate the SAME session. signInWithEmailAndPassword would fire
             // onAuthStateChanged, which stops the Firestore listeners and cuts cloud sync.
             try {
                 const EP = firebase.auth.EmailAuthProvider;
                 if (EP && u.reauthenticateWithCredential) {
-                    const cred = EP.credential(email, pwd);
-                    return u.reauthenticateWithCredential(cred).then(() => true).catch(() => false);
+                    return u.reauthenticateWithCredential(EP.credential(email, pwd))
+                        .then(() => ({ ok: true, email: email }))
+                        .catch(failed);
                 }
             } catch (e) { /* fall through to plain sign-in */ }
-            return auth.signInWithEmailAndPassword(email, pwd).then(() => true).catch(() => false);
+            return auth.signInWithEmailAndPassword(email, pwd)
+                .then(() => ({ ok: true, email: email }))
+                .catch(failed);
         },
         copyLink() {
             const cfg = getCfg(); if (!cfg) return;
@@ -2581,6 +2633,8 @@ const MFACloud = (function () {
             else prompt('Copy:', link);
         }
     };
+    try { window.MFACloud = API; } catch (e) { }
+    return API;
 })();
 </script>
 
