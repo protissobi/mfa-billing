@@ -34,11 +34,30 @@
     <!-- Confirm Modal (replaces window.confirm) -->
     <div id="confirm-modal" class="fixed inset-0 z-[10000] hidden bg-slate-900/70 items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
-            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">নিশ্চিত করুন</h3>
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2" data-i18n="confirmTitle">নিশ্চিত করুন</h3>
             <p id="confirm-text" class="text-sm text-slate-600 mb-5"></p>
             <div class="flex justify-end gap-2">
-                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold">বাতিল</button>
-                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">নিশ্চিত</button>
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold"><span data-i18n="confirmCancel">বাতিল</span></button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold"><span data-i18n="confirmOk">নিশ্চিত</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Password Modal (Main Admin only) -->
+    <div id="reset-modal" class="fixed inset-0 z-[10000] hidden bg-slate-900/70 items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <h3 class="text-lg font-bold text-slate-900 mb-1" data-i18n="resetModalTitle">রিসেট নিশ্চিত করুন</h3>
+            <p class="text-xs text-slate-600 mb-3" data-i18n="resetPwdHint">রিসেট করতে অ্যাডমিন পাসওয়ার্ড দিন।</p>
+            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="adminPassword">অ্যাডমিন পাসওয়ার্ড</label>
+            <input type="password" id="reset-password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmReset();}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 outline-none">
+            <p id="reset-error" class="hidden text-xs text-rose-600 mt-2"></p>
+            <div class="flex justify-end gap-2 mt-4">
+                <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold">
+                    <span data-i18n="confirmCancel">বাতিল</span>
+                </button>
+                <button type="button" id="reset-confirm-btn" onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+                    <span data-i18n="resetBtn">রিসেট করুন</span>
+                </button>
             </div>
         </div>
     </div>
@@ -52,7 +71,7 @@
             <div class="flex flex-col items-center text-center mb-6">
                 <div id="auth-logo-container" class="mb-3"></div>
                 <h1 class="text-2xl font-bold text-slate-900">MFA Enterprise</h1>
-                <p id="auth-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1">Inventory, Billing & Ledger Management</p>
+                <p id="auth-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1" data-i18n="authSubtitle">Inventory, Billing &amp; Ledger Management</p>
 
                 <!-- Language Switcher on Auth Screen -->
                 <button type="button" onclick="toggleLanguage()" class="mt-3 px-3 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow transition">
@@ -89,13 +108,13 @@
             <form id="signup-form" onsubmit="handleSignup(event)" class="space-y-3.5 hidden">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="fullName">পূর্ণ নাম</label>
-                    <input type="text" id="signup-name" required placeholder="কর্মচারী বা ম্যানেজারের নাম" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                    <input type="text" id="signup-name" required data-i18n-ph="phName" placeholder="কর্মচারী বা ম্যানেজারের নাম" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="role">পদবী (Role)</label>
                     <select id="signup-role" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
-                        <option value="staff">Staff (কর্মচারী)</option>
-                        <option value="manager">Manager (ম্যানেজার — সর্বোচ্চ ১০ জন)</option>
+                        <option value="staff" data-i18n="roleStaffOpt">কর্মচারী</option>
+                        <option value="manager" data-i18n="roleManagerOpt">ম্যানেজার (সর্বোচ্চ ১০ জন)</option>
                     </select>
                 </div>
                 <div>
@@ -104,7 +123,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="password">পাসওয়ার্ড</label>
-                    <input type="password" id="signup-password" required minlength="6" placeholder="কমপক্ষে ৬ অক্ষর" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                    <input type="password" id="signup-password" required minlength="6" data-i18n-ph="phPassword" placeholder="কমপক্ষে ৬ অক্ষর" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                 </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">
                     <span data-i18n="submitRequest">অ্যাপ্রুভালের জন্য পাঠান</span>
@@ -175,6 +194,9 @@
                     <button type="button" data-tab="history" onclick="switchTab('history')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition">
                         <span data-i18n="tabHistory">বিক্রয় হিস্ট্রি</span>
                     </button>
+                    <button type="button" data-tab="reports" onclick="switchTab('reports')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition">
+                        <span data-i18n="tabReports">রিপোর্ট</span>
+                    </button>
                     <button type="button" data-tab="users" id="nav-tab-users" onclick="switchTab('users')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-1.5">
                         <span data-i18n="tabUsers">ইউজার ও অ্যাপ্রুভাল</span>
                         <span id="pending-users-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">0</span>
@@ -207,8 +229,6 @@
                     </div>
                 </div>
 
-                <div id="ret-summary" class="hidden text-xs font-semibold px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 mb-4"></div>
-
                 <!-- Low Stock Alert Box -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                     <h2 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
@@ -216,6 +236,23 @@
                         <span data-i18n="lowStockAlert">কম স্টকের সতর্কতা (১০ পিসের নিচে)</span>
                     </h2>
                     <div id="low-stock-list" class="text-sm text-slate-600"></div>
+                </div>
+
+                <!-- Reset Counters (Main Admin only, password protected) -->
+                <div id="reset-card" class="bg-white rounded-2xl p-5 shadow-sm border border-rose-200/80">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                <span data-i18n="resetTitle">হিসাব রিসেট (শুধু অ্যাডমিন)</span>
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-1" data-i18n="resetDesc">মোট বিক্রয় ও নিট লাভ শূন্য থেকে শুরু হবে। পুরোনো বিল, বিক্রয় হিস্ট্রি ও রিপোর্ট মুছে যাবে না।</p>
+                            <p id="reset-info" class="text-[11px] text-slate-400 mt-1"></p>
+                        </div>
+                        <button type="button" onclick="openResetModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow transition">
+                            <span data-i18n="resetBtn">রিসেট করুন</span>
+                        </button>
+                    </div>
                 </div>
             </section>
 
@@ -242,7 +279,7 @@
                     <div class="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 no-print">
                         <div class="flex-1 flex items-center gap-2">
                             <span class="text-xs font-bold text-blue-900 whitespace-nowrap" data-i18n="scanBarcode">বারকোড স্ক্যান:</span>
-                            <input type="text" id="barcode-scan-input" oninput="onSaleCodeInput()" onkeydown="handleBarcodeKeydown(event)" placeholder="স্ক্যান করুন বা বারকোড লিখে Enter চাপুন..." class="w-full px-3.5 py-2 rounded-xl border border-blue-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <input type="text" id="barcode-scan-input" oninput="onSaleCodeInput()" onkeydown="handleBarcodeKeydown(event)" data-i18n-ph="phBarcode" placeholder="স্ক্যান করুন বা বারকোড লিখে Enter চাপুন..." class="w-full px-3.5 py-2 rounded-xl border border-blue-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                         <button type="button" onclick="toggleCameraScanner()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow transition">
                             <span data-i18n="cameraScan">ক্যামেরা স্ক্যান</span>
@@ -255,10 +292,10 @@
                     <div id="camera-scanner-box" class="hidden mt-3 p-4 rounded-xl bg-slate-900 text-white no-print">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-xs font-bold text-emerald-400" data-i18n="cameraActive">ক্যামেরা চালু আছে — বারকোড ধরুন</span>
-                            <button type="button" onclick="stopCameraScanner()" class="text-xs px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 font-bold">বন্ধ করুন</button>
+                            <button type="button" onclick="stopCameraScanner()" class="text-xs px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 font-bold"><span data-i18n="cameraStop">বন্ধ করুন</span></button>
                         </div>
                         <video id="camera-video" class="w-full max-h-56 rounded-lg bg-black object-cover" autoplay playsinline></video>
-                        <p class="text-[11px] text-slate-400 mt-2">নোট: কিছু ব্রাউজারে ক্যামেরা BarcodeDetector সমর্থন না করলে উপরে বারকোড টাইপ করে Enter চাপুন।</p>
+                        <p class="text-[11px] text-slate-400 mt-2" data-i18n="cameraNote">নোট: কিছু ব্রাউজারে ক্যামেরা BarcodeDetector সমর্থন না করলে উপরে বারকোড টাইপ করে Enter চাপুন।</p>
                     </div>
 
                     <!-- Customer Info -->
@@ -269,7 +306,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="customerPhone">মোবাইল নম্বর</label>
-                            <input type="text" id="inv-customer-phone" placeholder="01XXXXXXXXX" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <input type="text" id="inv-customer-phone" data-i18n-ph="phPhone" placeholder="01XXXXXXXXX" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                     </div>
 
@@ -355,12 +392,12 @@
             <!-- 3. STOCK PURCHASE TAB -->
             <section id="section-purchase" class="tab-section hidden space-y-6">
                 <div id="stock-io-card" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 max-w-2xl no-print">
-                    <h2 class="text-base font-bold text-slate-900 mb-1">Excel দিয়ে স্টক ইমপোর্ট / এক্সপোর্ট</h2>
-                    <p class="text-xs text-slate-500 mb-3">ফাইলের কলাম: <b>Code, Name, Qty, BuyRate, SaleRate, Supplier</b> (.xlsx / .xls / .csv)। বিদ্যমান কোডে স্টক যোগ হয়, নতুন কোডে নতুন পণ্য তৈরি হয়। PDF থাকলে আগে Excel-এ রূপান্তর করুন।</p>
+                    <h2 class="text-base font-bold text-slate-900 mb-1" data-i18n="excelHeading">Excel দিয়ে স্টক ইমপোর্ট / এক্সপোর্ট</h2>
+                    <p class="text-xs text-slate-500 mb-3"><span data-i18n="excelHelp1">ফাইলের কলাম:</span> <b>Code, Name, Qty, BuyRate, SaleRate, Supplier</b> <span data-i18n="excelHelp2">(.xlsx / .xls / .csv)। বিদ্যমান কোডে স্টক যোগ হয়, নতুন কোডে নতুন পণ্য তৈরি হয়। PDF থাকলে আগে Excel-এ রূপান্তর করুন।</span></p>
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="exportStockExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">⬇ স্টক এক্সপোর্ট (Excel)</button>
-                        <button type="button" id="stock-template-btn" onclick="exportStockExcel(true)" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">নমুনা ফাইল</button>
-                        <label id="stock-import-label" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">⬆ Excel ইমপোর্ট (শুধু Admin)
+                        <button type="button" onclick="exportStockExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><span data-i18n="excelExport">⬇ স্টক এক্সপোর্ট (Excel)</span></button>
+                        <button type="button" id="stock-template-btn" onclick="exportStockExcel(true)" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold"><span data-i18n="excelTemplate">নমুনা ফাইল</span></button>
+                        <label id="stock-import-label" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"><span data-i18n="excelImport">⬆ Excel ইমপোর্ট (শুধু Admin)</span>
                             <input type="file" accept=".xlsx,.xls,.csv" onchange="importStockExcel(event)" class="hidden">
                         </label>
                     </div>
@@ -369,8 +406,8 @@
                     <h2 class="text-lg font-bold text-slate-900 mb-4" data-i18n="purchaseHeading">নতুন পণ্য যোগ / স্টক ক্রয়</h2>
                     <div id="camera-scanner-box-pur" class="hidden mb-4 p-4 rounded-xl bg-slate-900 text-white">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-bold text-emerald-400">ক্যামেরা চালু — বারকোড ধরুন</span>
-                            <button type="button" onclick="stopPurchaseScanner()" class="text-xs px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 font-bold">বন্ধ করুন</button>
+                            <span class="text-xs font-bold text-emerald-400" data-i18n="cameraPurActive">ক্যামেরা চালু — বারকোড ধরুন</span>
+                            <button type="button" onclick="stopPurchaseScanner()" class="text-xs px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 font-bold"><span data-i18n="cameraStop">বন্ধ করুন</span></button>
                         </div>
                         <video id="camera-video-pur" class="w-full max-h-56 rounded-lg bg-black object-cover" autoplay playsinline></video>
                     </div>
@@ -379,11 +416,11 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="productName">পণ্যের নাম</label>
-                                <input type="text" id="pur-name" required placeholder="যেমন: Basmati Rice 5kg" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <input type="text" id="pur-name" required data-i18n-ph="phProductName" placeholder="যেমন: Basmati Rice 5kg" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="barcodeSku">বারকোড / SKU</label>
-                                <div class="flex gap-2"><input type="text" id="pur-barcode" oninput="onPurchaseCodeInput()" onkeydown="onPurchaseCodeKey(event)" autocomplete="off" placeholder="স্ক্যান করুন বা কোড লিখুন" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none"><button type="button" onclick="togglePurchaseScanner()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap">📷 স্ক্যান</button></div>
+                                <div class="flex gap-2"><input type="text" id="pur-barcode" oninput="onPurchaseCodeInput()" onkeydown="onPurchaseCodeKey(event)" autocomplete="off" data-i18n-ph="phPurBarcode" placeholder="স্ক্যান করুন বা কোড লিখুন" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none"><button type="button" onclick="togglePurchaseScanner()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap"><span data-i18n="scanBtn">📷 স্ক্যান</span></button></div>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -402,7 +439,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="supplierName">সাপ্লায়ারের নাম (ঐচ্ছিক)</label>
-                            <input type="text" id="pur-supplier" placeholder="সাপ্লায়ারের নাম" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <input type="text" id="pur-supplier" data-i18n-ph="phSupplier" placeholder="সাপ্লায়ারের নাম" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                         <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow transition">
                             <span data-i18n="addToStock">স্টকে যুক্ত করুন</span>
@@ -415,7 +452,7 @@
             <section id="section-stock" class="tab-section hidden space-y-6">
                 <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
                     <h2 class="text-lg font-bold text-slate-900 mb-3" data-i18n="stockReportHeading">বর্তমান স্টক তালিকা</h2>
-                    <input type="text" id="stock-search" oninput="renderStockTable()" placeholder="কোড বা নাম লিখে খুঁজুন..." class="w-full mb-4 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <input type="text" id="stock-search" oninput="renderStockTable()" data-i18n-ph="phSearch" placeholder="কোড বা নাম লিখে খুঁজুন..." class="w-full mb-4 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
@@ -469,33 +506,53 @@
                                     <th class="py-2.5 px-3 text-right" data-i18n="grandTotal">মোট বিল</th>
                                     <th class="py-2.5 px-3 text-right" data-i18n="dueAmount">বকেয়া</th>
                                     <th class="py-2.5 px-3 text-right profit-col" data-i18n="profit">লাভ</th>
-                                    <th class="py-2.5 px-3 text-center">রিটার্ন</th>
                                 </tr>
                             </thead>
                             <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                         </table>
                     </div>
                 </div>
+            </section>
+
+            <!-- 6.5 MONTHLY & YEARLY REPORTS TAB -->
+            <section id="section-reports" class="tab-section hidden space-y-6">
                 <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                        <h2 class="text-lg font-bold text-slate-900">রিটার্ন তালিকা</h2>
-                        <span id="returns-pending-chip" class="hidden px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold"></span>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-lg font-bold text-slate-900" data-i18n="reportsHeading">মাসিক ও বার্ষিক হিসাব</h2>
+                        <label class="text-xs font-bold text-slate-600 flex items-center gap-2">
+                            <span data-i18n="reportYear">বছর:</span>
+                            <select id="report-year" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none"></select>
+                        </label>
                     </div>
-                    <div id="expired-summary" class="mb-4"></div>
+                    <h3 class="text-sm font-bold text-slate-700 mb-2" data-i18n="reportMonthly">মাসভিত্তিক হিসাব</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
-                                    <th class="py-2.5 px-3">তারিখ</th>
-                                    <th class="py-2.5 px-3">রশিদ</th>
-                                    <th class="py-2.5 px-3">কাস্টমার</th>
-                                    <th class="py-2.5 px-3">পণ্য</th>
-                                    <th class="py-2.5 px-3 text-right">ফেরত</th>
-                                    <th class="py-2.5 px-3 text-center">অবস্থা</th>
-                                    <th class="py-2.5 px-3 text-center">অ্যাকশন</th>
+                                    <th class="py-2.5 px-3" data-i18n="reportMonth">মাস</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="totalSales">মোট বিক্রয়</th>
+                                    <th class="py-2.5 px-3 text-right profit-col" data-i18n="netProfit">নিট লাভ</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="reportDue">নতুন বকেয়া</th>
                                 </tr>
                             </thead>
-                            <tbody id="returns-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                            <tbody id="report-monthly-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                    <h3 class="text-sm font-bold text-slate-700 mb-2" data-i18n="reportYearly">বছরভিত্তিক সারসংক্ষেপ</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-2.5 px-3" data-i18n="reportYearCol">বছর</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="totalSales">মোট বিক্রয়</th>
+                                    <th class="py-2.5 px-3 text-right profit-col" data-i18n="netProfit">নিট লাভ</th>
+                                    <th class="py-2.5 px-3 text-right" data-i18n="reportDue">নতুন বকেয়া</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-yearly-body" class="divide-y divide-slate-100 text-sm"></tbody>
                         </table>
                     </div>
                 </div>
@@ -597,7 +654,73 @@
                 historyHeading: 'বিক্রয়ের হিস্ট্রি',
                 profit: 'লাভ',
                 usersHeading: 'ইউজার ম্যানেজমেন্ট ও অ্যাপ্রুভাল',
-                status: 'স্ট্যাটাস'
+                status: 'স্ট্যাটাস',
+                authSubtitle: 'ইনভেন্টরি, বিলিং ও খাতা ব্যবস্থাপনা',
+                appTitle: 'MFA Enterprise - ইনভেন্টরি ও বিলিং সিস্টেম',
+                roleStaffOpt: 'কর্মচারী',
+                roleManagerOpt: 'ম্যানেজার (সর্বোচ্চ ১০ জন)',
+                excelHeading: 'Excel দিয়ে স্টক ইমপোর্ট / এক্সপোর্ট',
+                excelHelp1: 'ফাইলের কলাম:',
+                excelHelp2: '(.xlsx / .xls / .csv)। বিদ্যমান কোডে স্টক যোগ হয়, নতুন কোডে নতুন পণ্য তৈরি হয়। PDF থাকলে আগে Excel-এ রূপান্তর করুন।',
+                excelExport: '⬇ স্টক এক্সপোর্ট (Excel)',
+                excelTemplate: 'নমুনা ফাইল',
+                excelImport: '⬆ Excel ইমপোর্ট (শুধু Admin)',
+                cameraStop: 'বন্ধ করুন',
+                cameraPurActive: 'ক্যামেরা চালু — বারকোড ধরুন',
+                cameraNote: 'নোট: কিছু ব্রাউজারে ক্যামেরা BarcodeDetector সমর্থন না করলে উপরে বারকোড টাইপ করে Enter চাপুন।',
+                scanBtn: '📷 স্ক্যান',
+                phBarcode: 'স্ক্যান করুন বা বারকোড লিখে Enter চাপুন...',
+                phPhone: '01XXXXXXXXX',
+                phName: 'কর্মচারী বা ম্যানেজারের নাম',
+                phPassword: 'কমপক্ষে ৬ অক্ষর',
+                phProductName: 'যেমন: Basmati Rice 5kg',
+                phPurBarcode: 'স্ক্যান করুন বা কোড লিখুন',
+                phSupplier: 'সাপ্লায়ারের নাম',
+                phSearch: 'কোড বা নাম লিখে খুঁজুন...',
+                delete: 'ডিলিট',
+                approve: 'অনুমোদন',
+                block: 'ব্লক',
+                mainAdmin: 'মেইন অ্যাডমিন',
+                roleAdmin: 'অ্যাডমিন',
+                roleManagerLbl: 'ম্যানেজার',
+                roleStaffLbl: 'কর্মচারী',
+                stApproved: 'অনুমোদিত',
+                stPending: 'অপেক্ষমাণ',
+                stBlocked: 'ব্লকড',
+                walkIn: 'সাধারণ ক্রেতা',
+                confirmTitle: 'নিশ্চিত করুন',
+                confirmCancel: 'বাতিল',
+                confirmOk: 'নিশ্চিত',
+                tabReports: 'রিপোর্ট',
+                reportsHeading: 'মাসিক ও বার্ষিক হিসাব',
+                reportYear: 'বছর:',
+                reportMonthly: 'মাসভিত্তিক হিসাব',
+                reportYearly: 'বছরভিত্তিক সারসংক্ষেপ',
+                reportMonth: 'মাস',
+                reportDue: 'নতুন বকেয়া',
+                reportYearCol: 'বছর',
+                reportTotal: 'সর্বমোট',
+                reportNoData: 'কোনো তথ্য নেই',
+                resetTitle: 'হিসাব রিসেট (শুধু অ্যাডমিন)',
+                resetDesc: 'মোট বিক্রয় ও নিট লাভ শূন্য থেকে শুরু হবে। পুরোনো বিল, বিক্রয় হিস্ট্রি ও রিপোর্ট মুছে যাবে না।',
+                resetBtn: 'রিসেট করুন',
+                resetModalTitle: 'রিসেট নিশ্চিত করুন',
+                resetPwdHint: 'রিসেট করতে অ্যাডমিন পাসওয়ার্ড দিন।',
+                adminPassword: 'অ্যাডমিন পাসওয়ার্ড',
+                resetDone: 'মোট বিক্রয় ও নিট লাভ রিসেট হয়েছে।',
+                resetWrongPwd: 'পাসওয়ার্ড ভুল! কিছুই রিসেট হয়নি।',
+                resetNoAdmin: 'শুধুমাত্র Main Admin রিসেট করতে পারেন।',
+                resetPwdNeeded: 'পাসওয়ার্ড দিন।',
+                resetSince: 'সর্বশেষ রিসেট:',
+                resetNever: 'এখনো কোনো রিসেট হয়নি।',
+                resetNote: 'ড্যাশবোর্ডের মোট বিক্রয় ও নিট লাভ সর্বশেষ রিসেট থেকে গণনা হচ্ছে। নিচের রিপোর্টে পুরোনো সব ডেটাও আছে।',
+                syncTitle: '☁ ক্লাউড সেটআপ',
+                syncHelp: 'Firebase Console → Project settings → Your apps → Web app থেকে firebaseConfig কপি করে পেস্ট করুন:',
+                syncShare: 'কর্মচারীদের ব্রাউজারে সেটআপ এক ট্যাপে করতে এই লিংক পাঠান (এতে শুধু Firebase কনফিগ আছে, কোনো পাসওয়ার্ড নেই):',
+                syncCopy: 'সেটআপ লিংক কপি করুন',
+                syncRemove: 'সংযোগ মুছুন',
+                syncClose: 'বন্ধ',
+                syncConnect: 'সংযুক্ত করুন'
             },
             en: {
                 login: 'Login',
@@ -663,7 +786,73 @@
                 historyHeading: 'Sales History',
                 profit: 'Profit',
                 usersHeading: 'User Management & Approvals',
-                status: 'Status'
+                status: 'Status',
+                authSubtitle: 'Inventory, Billing & Ledger Management',
+                appTitle: 'MFA Enterprise - Inventory & Billing System',
+                roleStaffOpt: 'Staff',
+                roleManagerOpt: 'Manager (max 10)',
+                excelHeading: 'Stock Import / Export with Excel',
+                excelHelp1: 'File columns:',
+                excelHelp2: '(.xlsx / .xls / .csv). Existing codes add stock; new codes create new products. Convert PDFs to Excel first.',
+                excelExport: '⬇ Export Stock (Excel)',
+                excelTemplate: 'Sample File',
+                excelImport: '⬆ Import Excel (Admin only)',
+                cameraStop: 'Stop',
+                cameraPurActive: 'Camera on — point at barcode',
+                cameraNote: 'Note: if your browser does not support BarcodeDetector, type the barcode above and press Enter.',
+                scanBtn: '📷 Scan',
+                phBarcode: 'Scan or type barcode and press Enter...',
+                phPhone: '01XXXXXXXXX',
+                phName: 'Staff or manager name',
+                phPassword: 'At least 6 characters',
+                phProductName: 'e.g. Basmati Rice 5kg',
+                phPurBarcode: 'Scan or type code',
+                phSupplier: 'Supplier name',
+                phSearch: 'Search by code or name...',
+                delete: 'Delete',
+                approve: 'Approve',
+                block: 'Block',
+                mainAdmin: 'Main Admin',
+                roleAdmin: 'Admin',
+                roleManagerLbl: 'Manager',
+                roleStaffLbl: 'Staff',
+                stApproved: 'Approved',
+                stPending: 'Pending',
+                stBlocked: 'Blocked',
+                walkIn: 'Walk-in Customer',
+                confirmTitle: 'Confirm',
+                confirmCancel: 'Cancel',
+                confirmOk: 'Confirm',
+                tabReports: 'Reports',
+                reportsHeading: 'Monthly & Yearly Report',
+                reportYear: 'Year:',
+                reportMonthly: 'Month-wise breakdown',
+                reportYearly: 'Year-wise summary',
+                reportMonth: 'Month',
+                reportDue: 'New Due',
+                reportYearCol: 'Year',
+                reportTotal: 'Total',
+                reportNoData: 'No data',
+                resetTitle: 'Reset Counters (Admin only)',
+                resetDesc: 'Total Sales and Net Profit will start again from zero. Old invoices, sales history and reports are not deleted.',
+                resetBtn: 'Reset',
+                resetModalTitle: 'Confirm Reset',
+                resetPwdHint: 'Enter the admin password to reset.',
+                adminPassword: 'Admin password',
+                resetDone: 'Total Sales and Net Profit have been reset.',
+                resetWrongPwd: 'Wrong password! Nothing was reset.',
+                resetNoAdmin: 'Only the Main Admin can reset.',
+                resetPwdNeeded: 'Enter the password.',
+                resetSince: 'Last reset:',
+                resetNever: 'No reset yet.',
+                resetNote: 'Dashboard Total Sales and Net Profit count from the last reset. The reports below still include all older data.',
+                syncTitle: '☁ Cloud Setup',
+                syncHelp: 'Copy firebaseConfig from Firebase Console → Project settings → Your apps → Web app and paste it here:',
+                syncShare: 'Send this link to staff so they can set up in one tap (it contains only the Firebase config, no password):',
+                syncCopy: 'Copy setup link',
+                syncRemove: 'Remove connection',
+                syncClose: 'Close',
+                syncConnect: 'Connect'
             }
         };
 
@@ -687,9 +876,10 @@
                 ],
                 invoices: [],
                 customers: [],
-                returns: [],
                 users: [],
-                nextInvoiceNo: 1001
+                nextInvoiceNo: 1001,
+                resetAt: 0,
+                resetBy: ''
             };
         }
 
@@ -708,9 +898,10 @@
                     products: Array.isArray(parsed.products) ? parsed.products : [],
                     invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
                     customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-                    returns: Array.isArray(parsed.returns) ? parsed.returns : [],
                     users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : getDefaultDB().users,
-                    nextInvoiceNo: typeof parsed.nextInvoiceNo === 'number' ? parsed.nextInvoiceNo : 1001
+                    nextInvoiceNo: typeof parsed.nextInvoiceNo === 'number' ? parsed.nextInvoiceNo : 1001,
+                    resetAt: typeof parsed.resetAt === 'number' ? parsed.resetAt : 0,
+                    resetBy: typeof parsed.resetBy === 'string' ? parsed.resetBy : ''
                 };
             } catch (err) {
                 console.error('Failed to load DB:', err);
@@ -813,27 +1004,63 @@
         // ==========================================
         // 4. LANGUAGE SWITCHER
         // ==========================================
+        const LANG_KEY = 'MFA_LANG';
+        const MONTH_NAMES = {
+            bn: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'],
+            en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+        };
+
+        // Translate a dictionary key into the active language
+        function tr(key) {
+            const dict = I18N[currentLang] || I18N.bn;
+            return dict[key] != null ? dict[key] : (I18N.bn[key] != null ? I18N.bn[key] : key);
+        }
+
         function toggleLanguage() {
             currentLang = currentLang === 'bn' ? 'en' : 'bn';
             applyLanguage();
         }
 
         function applyLanguage() {
-            const dict = I18N[currentLang];
+            const dict = I18N[currentLang] || I18N.bn;
+            document.documentElement.lang = currentLang;
+            if (dict.appTitle) document.title = dict.appTitle;
+
+            // static labels
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
-                if (dict[key]) {
-                    el.textContent = dict[key];
-                }
+                if (dict[key] != null) el.textContent = dict[key];
             });
 
-            const headerLangBtn = document.getElementById('lang-toggle-label');
-            if (headerLangBtn) {
-                headerLangBtn.textContent = currentLang === 'bn' ? 'English' : 'বাংলা';
+            // placeholders
+            document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+                const key = el.getAttribute('data-i18n-ph');
+                if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
+            });
+
+            // default customer name follows the language, unless the user typed their own
+            const custInput = document.getElementById('inv-customer-name');
+            if (custInput) {
+                const known = [I18N.bn.walkIn, I18N.en.walkIn];
+                const cur = (custInput.value || '').trim();
+                if (!cur || known.includes(cur)) custInput.value = dict.walkIn;
             }
 
+            // language buttons show the language you will switch TO
+            const otherLabel = currentLang === 'bn' ? 'English' : 'বাংলা';
+            const headerLangBtn = document.getElementById('lang-toggle-label');
+            if (headerLangBtn) headerLangBtn.textContent = otherLabel;
+            const authLangBtn = document.getElementById('lang-btn-auth');
+            if (authLangBtn) authLangBtn.textContent = otherLabel;
+
+            // remember the choice so a reload keeps it
+            try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) { }
+
+            renderResetInfo();
             if (currentUser) {
                 renderCurrentView();
+            } else {
+                renderReports();
             }
         }
 
@@ -963,6 +1190,10 @@
                 profitCard.classList.toggle('hidden', !isAdmin && !isManager);
             }
 
+            // Reset counters: Main Admin only
+            const resetCard = document.getElementById('reset-card');
+            if (resetCard) resetCard.classList.toggle('hidden', !isAdmin);
+
             // Default tab based on role
             if (!isAdmin && !isManager) {
                 switchTab('invoice');
@@ -1054,14 +1285,33 @@
             renderStockTable();
             renderLedgerTable();
             renderHistoryTable();
+            renderReports();
+            renderResetInfo();
             if (currentUser && currentUser.role === 'admin') {
                 renderUsersTable();
             }
         }
 
+        // numeric time of an invoice (new records carry ts; old ones only a dd/mm/yyyy string)
+        function invoiceTime(inv) {
+            if (inv && typeof inv.ts === 'number' && inv.ts > 0) return inv.ts;
+            const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String((inv && inv.date) || '').trim());
+            if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
+            const t = Date.parse((inv && inv.date) || '');
+            return isNaN(t) ? 0 : t;
+        }
+
+        // invoices counted since the last admin reset
+        function countedInvoices() {
+            const from = Number(db.resetAt) || 0;
+            if (!from) return db.invoices;
+            return db.invoices.filter(inv => invoiceTime(inv) >= from);
+        }
+
         function renderDashboard() {
-            const totalSales = db.invoices.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0) - returnsRefundTotal();
-            const totalProfit = db.invoices.reduce((sum, inv) => sum + (Number(inv.profit) || 0), 0) + returnsProfitImpact();
+            const counted = countedInvoices();
+            const totalSales = counted.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0);
+            const totalProfit = counted.reduce((sum, inv) => sum + (Number(inv.profit) || 0), 0);
             const customerDue = db.customers.reduce((sum, c) => sum + Math.max(0, Number(c.due) || 0), 0);
             const stockValue = db.products.reduce((sum, p) => sum + ((Number(p.buyRate) || 0) * (Number(p.qty) || 0)), 0);
 
@@ -1266,7 +1516,7 @@
                 return;
             }
 
-            const customerName = (document.getElementById('inv-customer-name').value || 'Walk-in Customer').trim();
+            const customerName = (document.getElementById('inv-customer-name').value || tr('walkIn')).trim();
             const customerPhone = (document.getElementById('inv-customer-phone').value || '').trim();
             const subtotal = invoiceItems.reduce((sum, item) => sum + (item.rate * item.qty), 0);
             const discount = Math.max(0, Number(document.getElementById('inv-discount').value) || 0);
@@ -1307,6 +1557,7 @@
             db.invoices.unshift({
                 id: 'inv-' + Date.now(),
                 invNo,
+                ts: Date.now(),
                 date: new Date().toLocaleDateString('en-GB'),
                 customerName,
                 customerPhone,
@@ -1418,7 +1669,7 @@
                         <td class="py-2.5 px-3 text-right font-bold ${isLow ? 'text-rose-600' : 'text-emerald-700'}">${p.qty}</td>
                         <td class="py-2.5 px-3 text-center">
                             ${isAdmin
-                                ? `<button type="button" onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Delete</button>`
+                                ? `<button type="button" onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">${tr('delete')}</button>`
                                 : `<span class="text-xs text-slate-400">-</span>`
                             }
                         </td>
@@ -1503,9 +1754,7 @@
             const approvedManagers = db.users.filter(u => u.role === 'manager' && u.status === 'approved').length;
             const approvedStaff = db.users.filter(u => u.role === 'staff' && u.status === 'approved').length;
             if (quotaEl) {
-                quotaEl.textContent = currentLang === 'bn'
-                    ? `ম্যানেজার: ${approvedManagers}/10 | কর্মচারী: ${approvedStaff}`
-                    : `Manager: ${approvedManagers}/10 | Staff: ${approvedStaff}`;
+                quotaEl.textContent = `${tr('roleManagerLbl')}: ${approvedManagers}/10 | ${tr('roleStaffLbl')}: ${approvedStaff}`;
             }
 
             tbody.innerHTML = db.users.map(u => {
@@ -1517,20 +1766,189 @@
                     <tr>
                         <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(u.name)}</td>
                         <td class="py-2.5 px-3 font-mono text-xs">${esc(u.username)}</td>
-                        <td class="py-2.5 px-3 uppercase text-xs font-bold text-slate-600">${u.role}</td>
-                        <td class="py-2.5 px-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusColor}">${u.status}</span></td>
+                        <td class="py-2.5 px-3 text-xs font-bold text-slate-600">${u.role === 'admin' ? tr('roleAdmin') : (u.role === 'manager' ? tr('roleManagerLbl') : tr('roleStaffLbl'))}</td>
+                        <td class="py-2.5 px-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusColor}">${u.status === 'approved' ? tr('stApproved') : (u.status === 'pending' ? tr('stPending') : tr('stBlocked'))}</span></td>
                         <td class="py-2.5 px-3 text-center">
                             ${u.role === 'admin'
-                                ? `<span class="text-xs text-slate-400">Main Admin</span>`
+                                ? `<span class="text-xs text-slate-400">${tr('mainAdmin')}</span>`
                                 : `<div class="inline-flex gap-1.5">
-                                    ${u.status !== 'approved' ? `<button type="button" onclick="approveUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Approve</button>` : ''}
-                                    ${u.status !== 'blocked' ? `<button type="button" onclick="blockUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Block</button>` : ''}
+                                    ${u.status !== 'approved' ? `<button type="button" onclick="approveUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">${tr('approve')}</button>` : ''}
+                                    ${u.status !== 'blocked' ? `<button type="button" onclick="blockUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">${tr('block')}</button>` : ''}
                                    </div>`
                             }
                         </td>
                     </tr>
                 `;
             }).join('');
+        }
+
+        // ==========================================
+        // 9.5 MONTHLY / YEARLY REPORTS
+        // ==========================================
+        function buildReportData() {
+            const months = {}; // 'YYYY-M' -> {sales, profit, due}
+            const years = {};  // 'YYYY'   -> {sales, profit, due}
+            db.invoices.forEach(inv => {
+                const t = invoiceTime(inv);
+                if (!t) return;
+                const d = new Date(t);
+                const y = d.getFullYear(), mo = d.getMonth();
+                const kM = y + '-' + mo, kY = String(y);
+                if (!months[kM]) months[kM] = { year: y, month: mo, sales: 0, profit: 0, due: 0, count: 0 };
+                if (!years[kY]) years[kY] = { year: y, sales: 0, profit: 0, due: 0, count: 0 };
+                const sales = Number(inv.grandTotal) || 0;
+                const profit = Number(inv.profit) || 0;
+                const due = Number(inv.due) || 0;
+                months[kM].sales += sales; months[kM].profit += profit; months[kM].due += due; months[kM].count++;
+                years[kY].sales += sales; years[kY].profit += profit; years[kY].due += due; years[kY].count++;
+            });
+            return { months, years };
+        }
+
+        function reportYearList(data) {
+            const list = Object.keys(data.years).map(Number).sort((a, b) => b - a);
+            if (list.length === 0) list.push(new Date().getFullYear());
+            return list;
+        }
+
+        function renderReports() {
+            const monthBody = document.getElementById('report-monthly-body');
+            const yearBody = document.getElementById('report-yearly-body');
+            const yearSel = document.getElementById('report-year');
+            if (!monthBody || !yearBody || !yearSel) return;
+
+            const data = buildReportData();
+            const years = reportYearList(data);
+            const prev = yearSel.value;
+            yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+            const active = years.includes(Number(prev)) ? Number(prev) : years[0];
+            yearSel.value = String(active);
+
+            const canSeeProfit = currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager');
+            const profitCls = canSeeProfit ? '' : ' hidden';
+            const names = MONTH_NAMES[currentLang] || MONTH_NAMES.bn;
+
+            const rows = [];
+            let tSales = 0, tProfit = 0, tDue = 0;
+            for (let m = 0; m < 12; m++) {
+                const rec = data.months[active + '-' + m];
+                const sales = rec ? rec.sales : 0;
+                const profit = rec ? rec.profit : 0;
+                const due = rec ? rec.due : 0;
+                tSales += sales; tProfit += profit; tDue += due;
+                const dim = rec ? '' : ' text-slate-400';
+                rows.push(`<tr class="${rec ? '' : 'bg-slate-50/60'}">
+                    <td class="py-2.5 px-3 font-semibold${dim}">${names[m]}</td>
+                    <td class="py-2.5 px-3 text-right font-semibold text-blue-700${dim}">${formatMoney(sales)}</td>
+                    <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 profit-col${profitCls}${dim}">${formatMoney(profit)}</td>
+                    <td class="py-2.5 px-3 text-right font-semibold text-rose-600${dim}">${formatMoney(due)}</td>
+                </tr>`);
+            }
+            rows.push(`<tr class="bg-slate-100 font-bold">
+                <td class="py-2.5 px-3">${tr('reportTotal')}</td>
+                <td class="py-2.5 px-3 text-right text-blue-800">${formatMoney(tSales)}</td>
+                <td class="py-2.5 px-3 text-right text-emerald-800 profit-col${profitCls}">${formatMoney(tProfit)}</td>
+                <td class="py-2.5 px-3 text-right text-rose-700">${formatMoney(tDue)}</td>
+            </tr>`);
+            monthBody.innerHTML = rows.join('');
+
+            const yKeys = Object.keys(data.years).map(Number).sort((a, b) => b - a);
+            if (yKeys.length === 0) {
+                yearBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-400 text-xs">${tr('reportNoData')}</td></tr>`;
+            } else {
+                let gS = 0, gP = 0, gD = 0;
+                const yRows = yKeys.map(y => {
+                    const r = data.years[String(y)];
+                    gS += r.sales; gP += r.profit; gD += r.due;
+                    return `<tr>
+                        <td class="py-2.5 px-3 font-bold text-slate-800">${y}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-blue-700">${formatMoney(r.sales)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 profit-col${profitCls}">${formatMoney(r.profit)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-rose-600">${formatMoney(r.due)}</td>
+                    </tr>`;
+                });
+                yRows.push(`<tr class="bg-slate-100 font-bold">
+                    <td class="py-2.5 px-3">${tr('reportTotal')}</td>
+                    <td class="py-2.5 px-3 text-right text-blue-800">${formatMoney(gS)}</td>
+                    <td class="py-2.5 px-3 text-right text-emerald-800 profit-col${profitCls}">${formatMoney(gP)}</td>
+                    <td class="py-2.5 px-3 text-right text-rose-700">${formatMoney(gD)}</td>
+                </tr>`);
+                yearBody.innerHTML = yRows.join('');
+            }
+        }
+
+        // ==========================================
+        // 9.6 RESET TOTAL SALES & NET PROFIT (Main Admin + password)
+        // ==========================================
+        function renderResetInfo() {
+            const info = document.getElementById('reset-info');
+            if (!info) return;
+            const at = Number(db.resetAt) || 0;
+            if (!at) { info.textContent = tr('resetNever'); return; }
+            const when = new Date(at).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            info.textContent = tr('resetSince') + ' ' + when + (db.resetBy ? ' — ' + db.resetBy : '');
+        }
+
+        function openResetModal() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast(tr('resetNoAdmin'), 'error');
+                return;
+            }
+            const modal = document.getElementById('reset-modal');
+            const input = document.getElementById('reset-password');
+            const err = document.getElementById('reset-error');
+            if (!modal) return;
+            if (input) input.value = '';
+            if (err) { err.textContent = ''; err.classList.add('hidden'); }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (input) setTimeout(() => input.focus(), 50);
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast(tr('resetNoAdmin'), 'error');
+                closeResetModal();
+                return;
+            }
+            const input = document.getElementById('reset-password');
+            const err = document.getElementById('reset-error');
+            const pwd = (input && input.value) || '';
+            const showErr = (msg) => {
+                if (err) { err.textContent = msg; err.classList.remove('hidden'); }
+                else showToast(msg, 'error');
+            };
+            if (!pwd) { showErr(tr('resetPwdNeeded')); return; }
+
+            const check = verifyAdminPassword(pwd);
+            check.then(ok => {
+                if (!ok) { showErr(tr('resetWrongPwd')); return; }
+                db.resetAt = Date.now();
+                db.resetBy = currentUser.name;
+                saveDB();
+                closeResetModal();
+                renderCurrentView();
+                renderResetInfo();
+                showToast(tr('resetDone'), 'success');
+            }).catch(() => showErr(tr('resetWrongPwd')));
+        }
+
+        // Verifies the logged-in admin's own password.
+        // Cloud accounts are checked against Firebase Auth; local accounts against the stored password.
+        function verifyAdminPassword(pwd) {
+            const local = db.users.find(u => u.role === 'admin' && u.passwordHash === pwd);
+            if (local) return Promise.resolve(true);
+            if (window.MFACloud && typeof MFACloud.verifyPassword === 'function') {
+                return MFACloud.verifyPassword(pwd);
+            }
+            return Promise.resolve(false);
         }
 
         // ==========================================
@@ -1584,9 +2002,10 @@
                         products: parsed.products,
                         invoices: parsed.invoices,
                         customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-                        returns: Array.isArray(parsed.returns) ? parsed.returns : [],
                         users: db.users,
-                        nextInvoiceNo: typeof parsed.nextInvoiceNo === 'number' ? parsed.nextInvoiceNo : 1001
+                        nextInvoiceNo: typeof parsed.nextInvoiceNo === 'number' ? parsed.nextInvoiceNo : 1001,
+                        resetAt: typeof parsed.resetAt === 'number' ? parsed.resetAt : 0,
+                        resetBy: typeof parsed.resetBy === 'string' ? parsed.resetBy : ''
                     };
                     saveDB();
                     renderCurrentView();
@@ -1605,246 +2024,16 @@
         // 11. INITIALIZATION
         // ==========================================
         document.addEventListener('DOMContentLoaded', function () {
+            try {
+                const saved = localStorage.getItem(LANG_KEY);
+                if (saved === 'bn' || saved === 'en') currentLang = saved;
+            } catch (e) { }
             loadDB();
             renderAllLogos();
             applyLanguage();
             setAuthMode('login');
         });
     </script>
-<!-- ===== RETURNS MODULE ===== -->
-<div id="ret-modal" class="fixed inset-0 z-[10002] hidden bg-slate-900/70 items-center justify-center p-3 no-print">
-  <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
-    <h3 id="ret-title" class="text-lg font-bold text-slate-900"></h3>
-    <p id="ret-meta" class="text-xs text-slate-500 mt-0.5 mb-3"></p>
-    <div id="ret-mode" class="text-xs font-semibold px-3 py-2 rounded-xl mb-3"></div>
-    <div id="ret-rows" class="space-y-2"></div>
-    <input type="text" id="ret-reason" maxlength="80" placeholder="কারণ (ঐচ্ছিক)" class="w-full mt-3 px-3 py-2 rounded-xl border border-slate-300 text-sm">
-    <div id="ret-preview" class="mt-3 text-xs font-semibold px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700"></div>
-    <div class="flex justify-end gap-2 mt-4">
-      <button type="button" onclick="closeReturn()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold">বন্ধ</button>
-      <button type="button" id="ret-submit" onclick="submitReturn()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">রিটার্ন নিশ্চিত করুন</button>
-    </div>
-  </div>
-</div>
-<script>
-(function () {
-    const $ = id => document.getElementById(id);
-    const T = (b, e) => currentLang === 'bn' ? b : e;
-    const HOUR = 3600000;
-    const canApprove = () => currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager');
-    const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
-    const retList = () => (Array.isArray(db.returns) ? db.returns : (db.returns = []));
-    const invTs = inv => { const n = Number(String(inv.id || '').replace('inv-', '')); return isNaN(n) ? 0 : n; };
-    const doneRets = () => retList().filter(r => r.status === 'done');
-    let ctx = null;
-
-    window.returnsRefundTotal = () => doneRets().reduce((s, r) => s + (Number(r.refundTotal) || 0), 0);
-    window.returnsProfitImpact = () => doneRets().reduce((s, r) => s + (Number(r.profitImpact) || 0), 0);
-
-    // qty already returned (done + pending) for an invoice line, optionally ignoring one record
-    function returnedQty(invId, productId, ignoreId) {
-        let q = 0;
-        retList().forEach(r => {
-            if (r.invId !== invId || r.id === ignoreId || (r.status !== 'done' && r.status !== 'pending')) return;
-            (r.items || []).forEach(i => { if (i.productId === productId) q += Number(i.qty) || 0; });
-        });
-        return q;
-    }
-    const findCust = inv => db.customers.find(c => (c.name || '').toLowerCase() === (inv.customerName || '').toLowerCase());
-
-    // money maths for a set of returned lines
-    function calc(inv, lines, ignoreId) {
-        const sub = Number(inv.subtotal) || 0, disc = Number(inv.discount) || 0;
-        const items = []; let refund = 0, impact = 0;
-        lines.forEach(l => {
-            const it = (inv.items || []).find(x => x.productId === l.productId); if (!it) return;
-            const gross = (Number(it.rate) || 0) * l.qty;
-            const share = sub > 0 ? disc * ((Number(it.rate) || 0) * l.qty / sub) : 0;
-            const rev = gross - share;
-            refund += rev;
-            impact += l.expired ? -rev : -(rev - (Number(it.buyRate) || 0) * l.qty);
-            items.push({ productId: l.productId, name: it.name, qty: l.qty, rate: it.rate, buyRate: it.buyRate, expired: !!l.expired });
-        });
-        refund = r2(refund);
-        const prev = retList().filter(r => r.invId === inv.id && r.status === 'done' && r.id !== ignoreId);
-        const dueUsed = prev.reduce((s, r) => s + (Number(r.dueReduced) || 0), 0);
-        const cashUsed = prev.reduce((s, r) => s + (Number(r.cashRefund) || 0), 0);
-        const c = findCust(inv);
-        const dueAvail = Math.max(0, (Number(inv.due) || 0) - dueUsed);
-        const dueReduced = r2(Math.min(refund, dueAvail, c ? Math.max(0, Number(c.due) || 0) : 0));
-        const paidEff = Math.min(Number(inv.paid) || 0, Number(inv.grandTotal) || 0);
-        const cashRefund = r2(Math.max(0, Math.min(refund - dueReduced, paidEff - cashUsed)));
-        return { items, refundTotal: refund, dueReduced, cashRefund, profitImpact: r2(impact) };
-    }
-
-    function applyReturn(rec, by) {
-        const inv = db.invoices.find(i => i.id === rec.invId); if (!inv) return false;
-        const m = calc(inv, rec.items.map(i => ({ productId: i.productId, qty: i.qty, expired: i.expired })), rec.id);
-        m.items.forEach(i => {
-            const p = db.products.find(x => x.id === i.productId); if (!p) return;
-            if (i.expired) p.expiredQty = (Number(p.expiredQty) || 0) + i.qty;
-            else p.qty = (Number(p.qty) || 0) + i.qty;
-        });
-        const c = findCust(inv);
-        if (c && m.dueReduced > 0) c.due = Math.max(0, (Number(c.due) || 0) - m.dueReduced);
-        Object.assign(rec, { items: m.items, refundTotal: m.refundTotal, dueReduced: m.dueReduced, cashRefund: m.cashRefund, profitImpact: m.profitImpact, status: 'done', doneAt: Date.now(), doneBy: by });
-        return true;
-    }
-
-    // ----- modal -----
-    window.openReturn = function (invId) {
-        const inv = db.invoices.find(i => i.id === invId); if (!inv || !currentUser) return;
-        const rows = (inv.items || []).map(it => ({ it, rem: (Number(it.qty) || 0) - returnedQty(inv.id, it.productId) })).filter(r => r.rem > 0);
-        if (!rows.length) { showToast(T('এই বিলের সব পণ্য ইতিমধ্যে ফেরত/আবেদনে আছে।', 'All items of this bill are already returned/requested.'), 'info'); return; }
-        const ts = invTs(inv), age = Date.now() - ts, within = ts > 0 && age <= HOUR;
-        const direct = within || canApprove();
-        ctx = { inv, rows, direct };
-        $('ret-title').textContent = T('পণ্য রিটার্ন — ', 'Return — ') + inv.invNo;
-        $('ret-meta').textContent = esc(inv.customerName) + ' • ' + inv.date + (ts ? ' ' + new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '') + ' • ' + T('পরিশোধ ', 'Paid ') + formatMoney(Math.min(inv.paid, inv.grandTotal)) + ' • ' + T('বকেয়া ', 'Due ') + formatMoney(inv.due);
-        $('ret-meta').textContent = $('ret-meta').textContent.replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g, m => ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }[m]));
-        const mode = $('ret-mode');
-        if (within) { mode.className = 'text-xs font-semibold px-3 py-2 rounded-xl mb-3 bg-emerald-50 border border-emerald-200 text-emerald-800'; mode.textContent = T('বিক্রির ১ ঘণ্টার মধ্যে — রিটার্ন সাথে সাথে কার্যকর হবে।', 'Within 1 hour of sale — return takes effect immediately.'); }
-        else if (direct) { mode.className = 'text-xs font-semibold px-3 py-2 rounded-xl mb-3 bg-blue-50 border border-blue-200 text-blue-800'; mode.textContent = T('১ ঘণ্টা পার হয়েছে — আপনি Admin/Manager, তাই সরাসরি রিটার্ন করা যাবে।', '1 hour passed — as Admin/Manager you can return directly.'); }
-        else { mode.className = 'text-xs font-semibold px-3 py-2 rounded-xl mb-3 bg-amber-50 border border-amber-200 text-amber-800'; mode.textContent = T('১ ঘণ্টা পার হয়েছে — আবেদন জমা হবে, Admin/Manager অনুমোদন দিলে রিটার্ন কার্যকর হবে।', '1 hour passed — a request will be sent; return applies after Admin/Manager approval.'); }
-        $('ret-submit').textContent = direct ? T('রিটার্ন নিশ্চিত করুন', 'Confirm return') : T('আবেদন জমা দিন', 'Submit request');
-        $('ret-reason').value = '';
-        $('ret-rows').innerHTML = rows.map((r, i) => `
-            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <div class="flex items-center justify-between gap-2">
-                <div class="text-sm font-bold text-slate-800">${esc(r.it.name)}</div>
-                <div class="text-[11px] text-slate-500">${T('বিক্রি', 'Sold')} ${r.it.qty} • ${T('ফেরত যোগ্য', 'Returnable')} ${r.rem} • ৳${r.it.rate}</div>
-              </div>
-              <div class="flex items-center gap-3 mt-2">
-                <input type="number" id="ret-q-${i}" min="0" max="${r.rem}" value="0" oninput="updateReturnPreview()" class="w-20 px-2 py-1.5 rounded-lg border border-slate-300 text-sm text-right">
-                <label class="text-xs font-semibold text-rose-700 flex items-center gap-1.5"><input type="checkbox" id="ret-x-${i}" onchange="updateReturnPreview()"> ${T('মেয়াদোত্তীর্ণ / নষ্ট', 'Expired / damaged')}</label>
-              </div>
-            </div>`).join('');
-        updateReturnPreview();
-        $('ret-modal').classList.remove('hidden'); $('ret-modal').classList.add('flex');
-    };
-    window.closeReturn = function () { $('ret-modal').classList.add('hidden'); $('ret-modal').classList.remove('flex'); ctx = null; };
-    function readLines() {
-        const lines = [];
-        ctx.rows.forEach((r, i) => {
-            const q = Math.floor(Number($('ret-q-' + i).value) || 0);
-            if (q > 0) lines.push({ productId: r.it.productId, qty: Math.min(q, r.rem), over: q > r.rem, expired: $('ret-x-' + i).checked });
-        });
-        return lines;
-    }
-    window.updateReturnPreview = function () {
-        if (!ctx) return;
-        const lines = readLines();
-        const box = $('ret-preview');
-        if (!lines.length) { box.textContent = T('ফেরত দেওয়া পণ্যের পরিমাণ লিখুন।', 'Enter the quantity being returned.'); return; }
-        const m = calc(ctx.inv, lines);
-        const exp = lines.filter(l => l.expired).reduce((s, l) => s + l.qty, 0);
-        box.textContent = T('ফেরত মূল্য: ', 'Refund value: ') + formatMoney(m.refundTotal) +
-            (m.dueReduced > 0 ? ' • ' + T('বকেয়া থেকে বাদ: ', 'Deducted from due: ') + formatMoney(m.dueReduced) : '') +
-            ' • ' + T('ক্যাশ ফেরত: ', 'Cash refund: ') + formatMoney(m.cashRefund) +
-            (exp ? ' • ' + T('নষ্ট/মেয়াদোত্তীর্ণ ', 'Expired/damaged ') + exp + T(' পিস (স্টকে যোগ হবে না)', ' pcs (not added to stock)') : '');
-    };
-    window.submitReturn = function () {
-        if (!ctx) return;
-        const lines = readLines();
-        if (!lines.length) { showToast(T('অন্তত একটি পণ্যের পরিমাণ দিন।', 'Enter quantity for at least one item.'), 'error'); return; }
-        if (lines.some(l => l.over)) { showToast(T('ফেরতযোগ্য পরিমাণের বেশি দেওয়া যাবে না।', 'Cannot exceed returnable quantity.'), 'error'); return; }
-        const m = calc(ctx.inv, lines);
-        const rec = {
-            id: 'ret-' + Date.now(), invId: ctx.inv.id, invNo: ctx.inv.invNo, customerName: ctx.inv.customerName,
-            date: new Date().toLocaleDateString('en-GB'), ts: Date.now(), reason: ($('ret-reason').value || '').trim().slice(0, 80),
-            items: m.items, refundTotal: m.refundTotal, dueReduced: m.dueReduced, cashRefund: m.cashRefund, profitImpact: m.profitImpact,
-            by: currentUser.name, byRole: currentUser.role, status: 'pending'
-        };
-        retList().unshift(rec);
-        if (ctx.direct) { applyReturn(rec, currentUser.name); showToast(T('রিটার্ন সম্পন্ন — ক্যাশ ফেরত ', 'Return done — cash refund ') + formatMoney(rec.cashRefund), 'success'); }
-        else showToast(T('রিটার্নের আবেদন জমা হয়েছে। Admin/Manager অনুমোদন দিলে কার্যকর হবে।', 'Return request submitted. Awaiting Admin/Manager approval.'), 'success');
-        saveDB(); closeReturn(); renderCurrentView();
-    };
-    window.approveReturn = function (id) {
-        if (!canApprove()) { showToast(T('অনুমোদনের অনুমতি নেই।', 'Not allowed.'), 'error'); return; }
-        const rec = retList().find(r => r.id === id && r.status === 'pending'); if (!rec) return;
-        const inv = db.invoices.find(i => i.id === rec.invId); if (!inv) return;
-        const bad = rec.items.some(i => { const it = (inv.items || []).find(x => x.productId === i.productId); return !it || i.qty > (Number(it.qty) || 0) - returnedQty(inv.id, i.productId, rec.id); });
-        if (bad) { rec.status = 'rejected'; rec.doneBy = 'system'; rec.doneAt = Date.now(); saveDB(); renderCurrentView(); showToast(T('পরিমাণ মিলছে না — আবেদন বাতিল হয়েছে।', 'Quantities no longer valid — request cancelled.'), 'error'); return; }
-        applyReturn(rec, currentUser.name); saveDB(); renderCurrentView();
-        showToast(T('রিটার্ন অনুমোদিত — ক্যাশ ফেরত ', 'Return approved — cash refund ') + formatMoney(rec.cashRefund), 'success');
-    };
-    window.rejectReturn = function (id) {
-        if (!canApprove()) return;
-        const rec = retList().find(r => r.id === id && r.status === 'pending'); if (!rec) return;
-        rec.status = 'rejected'; rec.doneBy = currentUser.name; rec.doneAt = Date.now();
-        saveDB(); renderCurrentView(); showToast(T('আবেদন বাতিল করা হয়েছে।', 'Request rejected.'), 'info');
-    };
-
-    // ----- history table with return buttons -----
-    function renderReturnsTable() {
-        const body = $('returns-table-body'); if (!body) return;
-        const list = retList(), pend = list.filter(r => r.status === 'pending').length;
-        const ph = $('returns-pending-chip');
-        if (ph) { ph.textContent = pend ? T('অপেক্ষমান আবেদন: ', 'Pending requests: ') + pend : ''; ph.classList.toggle('hidden', !pend); }
-        const exp = db.products.filter(p => (Number(p.expiredQty) || 0) > 0);
-        const ec = $('expired-summary');
-        if (ec) ec.innerHTML = exp.length ? `<div class="text-xs font-bold text-slate-600 mb-1.5">${T('মেয়াদোত্তীর্ণ / নষ্ট পণ্য (স্টকের বাইরে)', 'Expired / damaged (out of stock)')}</div><div class="flex flex-wrap gap-2">` +
-            exp.map(p => `<span class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">${esc(p.name)}: ${p.expiredQty}${canApprove() ? ' • ৳' + Math.round((Number(p.buyRate) || 0) * p.expiredQty) : ''}</span>`).join('') + '</div>' : '';
-        if (!list.length) { body.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400 text-xs">${T('এখনো কোনো রিটার্ন নেই', 'No returns yet')}</td></tr>`; return; }
-        const badge = s => s === 'done' ? ['bg-emerald-100 text-emerald-800', T('সম্পন্ন', 'Done')] : s === 'pending' ? ['bg-amber-100 text-amber-800', T('অপেক্ষমান', 'Pending')] : ['bg-rose-100 text-rose-800', T('বাতিল', 'Rejected')];
-        body.innerHTML = list.slice(0, 100).map(r => {
-            const b = badge(r.status);
-            const act = (r.status === 'pending' && canApprove())
-                ? `<div class="inline-flex gap-1.5"><button type="button" onclick="approveReturn('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">${T('অনুমোদন', 'Approve')}</button><button type="button" onclick="rejectReturn('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">${T('বাতিল', 'Reject')}</button></div>` : '';
-            return `<tr>
-              <td class="py-2.5 px-3 text-xs text-slate-600">${esc(r.date)}</td>
-              <td class="py-2.5 px-3 font-mono text-xs font-bold text-blue-700">${esc(r.invNo)}</td>
-              <td class="py-2.5 px-3 text-xs">${esc(r.customerName)}</td>
-              <td class="py-2.5 px-3 text-xs">${(r.items || []).map(i => esc(i.name) + ' ×' + i.qty + (i.expired ? ' (' + T('নষ্ট', 'expired') + ')' : '')).join(', ')}${r.reason ? '<div class="text-[11px] text-slate-400">' + esc(r.reason) + '</div>' : ''}</td>
-              <td class="py-2.5 px-3 text-right text-xs font-bold">${formatMoney(r.refundTotal)}<div class="text-[11px] font-semibold text-emerald-700">${T('ক্যাশ ', 'Cash ')}${formatMoney(r.cashRefund)}</div></td>
-              <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${b[0]}">${b[1]}</span><div class="text-[11px] text-slate-400 mt-0.5">${esc(r.by)}</div></td>
-              <td class="py-2.5 px-3 text-center">${act}</td></tr>`;
-        }).join('');
-    }
-
-    renderHistoryTable = function () {
-        const tbody = $('history-table-body');
-        const showProfit = currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager');
-        renderReturnsTable();
-        if (!db.invoices.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400 text-xs">${T('এখনো কোনো বিক্রয় হয়নি', 'No sales recorded yet')}</td></tr>`; return; }
-        const done = {};
-        retList().forEach(r => { if (r.status === 'done' || r.status === 'pending') (done[r.invId] = done[r.invId] || []).push(r); });
-        tbody.innerHTML = db.invoices.map(inv => {
-            const ts = invTs(inv), within = ts > 0 && (Date.now() - ts) <= HOUR;
-            const rs = done[inv.id] || [];
-            const returnedAll = (inv.items || []).every(it => (Number(it.qty) || 0) - returnedQty(inv.id, it.productId) <= 0);
-            const label = within || canApprove() ? T('↩ রিটার্ন', '↩ Return') : T('↩ আবেদন', '↩ Request');
-            const cls = within ? 'bg-emerald-600 hover:bg-emerald-700' : (canApprove() ? 'bg-blue-600 hover:bg-blue-700' : 'bg-amber-600 hover:bg-amber-700');
-            return `<tr>
-              <td class="py-2.5 px-3 font-mono text-xs font-bold text-blue-700">${esc(inv.invNo)}</td>
-              <td class="py-2.5 px-3 text-xs text-slate-600">${esc(inv.date)}</td>
-              <td class="py-2.5 px-3 font-medium text-slate-800">${esc(inv.customerName)}</td>
-              <td class="py-2.5 px-3 text-xs text-slate-600">${esc(inv.soldBy)}</td>
-              <td class="py-2.5 px-3 text-right font-bold">${formatMoney(inv.grandTotal)}</td>
-              <td class="py-2.5 px-3 text-right font-semibold ${inv.due > 0 ? 'text-rose-600' : 'text-slate-500'}">${formatMoney(inv.due)}</td>
-              <td class="py-2.5 px-3 text-right font-bold text-emerald-700 profit-col ${showProfit ? '' : 'hidden'}">${formatMoney(inv.profit)}</td>
-              <td class="py-2.5 px-3 text-center">${returnedAll ? `<span class="text-[11px] font-bold text-slate-400">${T('সম্পূর্ণ ফেরত', 'Fully returned')}</span>` : `<button type="button" onclick="openReturn('${inv.id}')" class="px-2.5 py-1 rounded-lg ${cls} text-white text-xs font-bold whitespace-nowrap">${label}</button>`}${rs.length && !returnedAll ? `<div class="text-[11px] text-slate-400 mt-0.5">${T('আংশিক ফেরত আছে', 'Partly returned')}</div>` : ''}</td>
-            </tr>`;
-        }).join('');
-    };
-
-    // ----- dashboard summary -----
-    const _rd = renderDashboard;
-    renderDashboard = function () {
-        _rd();
-        const el = $('ret-summary'); if (!el) return;
-        const d = doneRets(), pend = retList().filter(r => r.status === 'pending').length;
-        if (!d.length && !pend) { el.classList.add('hidden'); return; }
-        const exp = db.products.reduce((s, p) => s + (Number(p.expiredQty) || 0), 0);
-        el.classList.remove('hidden');
-        el.textContent = T('রিটার্ন: ', 'Returns: ') + formatMoney(window.returnsRefundTotal()) + T(' ফেরত', ' refunded') +
-            ' • ' + T('ক্যাশ ফেরত: ', 'Cash refunded: ') + formatMoney(d.reduce((s, r) => s + (Number(r.cashRefund) || 0), 0)) +
-            (exp ? ' • ' + T('মেয়াদোত্তীর্ণ/নষ্ট: ', 'Expired/damaged: ') + exp + T(' পিস', ' pcs') : '') +
-            (pend && canApprove() ? ' • ⚠ ' + T('অপেক্ষমান আবেদন: ', 'Pending requests: ') + pend : '');
-    };
-})();
-</script>
 <!-- ===== STOCK MODULE: auto-fill, scan, Excel import/export ===== -->
 <script>
 (function () {
@@ -2076,19 +2265,19 @@
 <button id="sync-fab" type="button" onclick="MFACloud.open()" class="no-print fixed bottom-4 left-4 z-[9000] w-11 h-11 rounded-full bg-slate-900 text-white shadow-xl text-lg flex items-center justify-center border border-slate-600" title="Cloud setup">☁<span id="sync-dot" class="absolute top-0 right-0 w-3 h-3 rounded-full bg-slate-400 border-2 border-white"></span></button>
 <div id="sync-modal" class="fixed inset-0 z-[10001] hidden bg-slate-900/70 items-center justify-center p-4 no-print">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-    <h3 class="text-lg font-bold text-slate-900 mb-1">☁ ক্লাউড সেটআপ</h3>
+    <h3 class="text-lg font-bold text-slate-900 mb-1" data-i18n="syncTitle">☁ ক্লাউড সেটআপ</h3>
     <p id="sync-status" class="text-xs text-slate-500 mb-3"></p>
-    <p class="text-xs text-slate-600 mb-2">Firebase Console → Project settings → Your apps → Web app থেকে <b>firebaseConfig</b> কপি করে পেস্ট করুন:</p>
+    <p class="text-xs text-slate-600 mb-2"><span data-i18n="syncHelp">Firebase Console → Project settings → Your apps → Web app থেকে firebaseConfig কপি করে পেস্ট করুন:</span></p>
     <textarea id="sync-cfg" rows="6" class="w-full border border-slate-300 rounded-xl p-2 text-xs font-mono" placeholder='apiKey: "...", authDomain: "...", projectId: "...", appId: "..."'></textarea>
     <div id="sync-share" class="hidden mt-3 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl">
-      <p class="text-[11px] text-emerald-800 mb-1.5">কর্মচারীদের ব্রাউজারে সেটআপ এক ট্যাপে করতে এই লিংক পাঠান (এতে শুধু Firebase কনফিগ আছে, কোনো পাসওয়ার্ড নেই):</p>
-      <button type="button" onclick="MFACloud.copyLink()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">সেটআপ লিংক কপি করুন</button>
+      <p class="text-[11px] text-emerald-800 mb-1.5" data-i18n="syncShare">কর্মচারীদের ব্রাউজারে সেটআপ এক ট্যাপে করতে এই লিংক পাঠান (এতে শুধু Firebase কনফিগ আছে, কোনো পাসওয়ার্ড নেই):</p>
+      <button type="button" onclick="MFACloud.copyLink()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"><span data-i18n="syncCopy">সেটআপ লিংক কপি করুন</span></button>
     </div>
     <div class="flex justify-between gap-2 mt-3">
-      <button type="button" onclick="MFACloud.disconnect()" class="px-3 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">সংযোগ মুছুন</button>
+      <button type="button" onclick="MFACloud.disconnect()" class="px-3 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold"><span data-i18n="syncRemove">সংযোগ মুছুন</span></button>
       <div class="flex gap-2">
-        <button type="button" onclick="MFACloud.close()" class="px-3 py-2 rounded-xl bg-slate-200 text-xs font-bold">বন্ধ</button>
-        <button type="button" onclick="MFACloud.save()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">সংযুক্ত করুন</button>
+        <button type="button" onclick="MFACloud.close()" class="px-3 py-2 rounded-xl bg-slate-200 text-xs font-bold"><span data-i18n="syncClose">বন্ধ</span></button>
+        <button type="button" onclick="MFACloud.save()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"><span data-i18n="syncConnect">সংযুক্ত করুন</span></button>
       </div>
     </div>
   </div>
@@ -2369,6 +2558,12 @@ const MFACloud = (function () {
             localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); location.reload();
         },
         disconnect() { localStorage.removeItem(CFG_KEY); location.reload(); },
+        verifyPassword(pwd) {
+            if (!auth || !auth.currentUser || !pwd) return Promise.resolve(false);
+            const email = auth.currentUser.email;
+            if (!email) return Promise.resolve(false);
+            return auth.signInWithEmailAndPassword(email, pwd).then(() => true).catch(() => false);
+        },
         copyLink() {
             const cfg = getCfg(); if (!cfg) return;
             const link = location.origin + location.pathname + '#cfg=' + encodeURIComponent(btoa(JSON.stringify(cfg)));
